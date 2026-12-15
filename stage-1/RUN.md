@@ -24,7 +24,7 @@ Stop and remove it with `docker rm -f exposure-stage-1`.
 | `app/service.py` | routing, check order (spec §4), callers (§5), retries (§12), export/import (§13) |
 | `app/requests.py` | body validation |
 | `app/state.py` | state, operations, exposures, summary |
-| `app/planner.py` | the planner (§10, §14): the decision logic behind the quarter's loss |
+| `app/planner.py` | the planner (§10, §11): the decision logic behind the quarter's loss; its docstring states the policy |
 | `app/store.py` | the append-only log that makes state durable |
 | `app/rules.py` | versions, ranges, names, fix-by days, weights |
 | `tests/` | unit tests: `cd stage-1 && python3 -m unittest` |
