@@ -38,15 +38,12 @@ class Handler(BaseHTTPRequestHandler):
 
     def _serve(self, method: str) -> None:
         try:
-            length = int(self.headers.get("Content-Length") or 0)
+            raw = self._body()
         except ValueError:
-            length = -1
-        if not 0 <= length <= MOST_BODY:
             self._send(400, dumps({"error": {"code": "bad_request",
-                                             "message": "bad Content-Length"}}))
+                                             "message": "the request body cannot be read"}}))
             self.close_connection = True
             return
-        raw = self.rfile.read(length) if length else b""
         try:
             status, text = self.service.handle(method, self.path, self.headers, raw)
         except Exception:  # pylint: disable=broad-exception-caught
@@ -54,6 +51,26 @@ class Handler(BaseHTTPRequestHandler):
             status, text = 500, dumps({"error": {"code": "internal",
                                                  "message": "internal error"}})
         self._send(status, text)
+
+    def _body(self) -> bytes:
+        """The request body, sent with Content-Length or chunked."""
+        if "chunked" in (self.headers.get("Transfer-Encoding") or "").lower():
+            chunks, total = [], 0
+            while True:
+                size = int(self.rfile.readline(1024).split(b";")[0].strip(), 16)
+                if size == 0:
+                    while self.rfile.readline(1024).strip():   # trailers
+                        pass
+                    return b"".join(chunks)
+                total += size
+                if total > MOST_BODY:
+                    raise ValueError("body too large")
+                chunks.append(self.rfile.read(size))
+                self.rfile.readline(1024)
+        length = int(self.headers.get("Content-Length") or 0)
+        if not 0 <= length <= MOST_BODY:
+            raise ValueError("bad Content-Length")
+        return self.rfile.read(length) if length else b""
 
     def _send(self, status: int, text: str | None) -> None:
         payload = text.encode() if text is not None else b""
