@@ -134,6 +134,13 @@ Inspector (`review/stage-1/`):
   but must see a consistent state. With 50 in flight, every answer within 1 s.
 - **D-18 Health.** `GET /health` answers `200` (body `{"status": "ok"}`) only once state has been
   loaded.
+- **D-19 Exposure query order.** On `GET /exposures` the `deployment_id` query parameter names a
+  resource, so it is checked like a path id: unknown (or not matching the id pattern, or another
+  team's, to a team) is `404` before `limit`/`after` are validated (`422`). Reason: §4 checks ids
+  before the request's other input; a query id plays the role of a path id here.
+- **D-20 Unknown routes.** An unknown path is `404 not_found`; a known path with a method it does
+  not take is `405 method_not_allowed` (error envelope). Reason: the spec names neither; both are
+  standard and no rule depends on them.
 
 ## 4. Acceptance evidence for the correctness delivery
 
