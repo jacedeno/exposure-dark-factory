@@ -313,7 +313,7 @@ class ServiceTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
 
     # ---- §10, §14: plans ------------------------------------------------------------------
 
-    def test_plan_follows_the_starting_policy(self):
+    def test_plan_closes_the_most_weight_per_upgrade(self):
         for version in ("1.0.0", "1.1.0", "1.2.0", "2.0.0"):
             self.release("libz", version)
         self.release("liba", "1.0.0")
@@ -326,14 +326,29 @@ class ServiceTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.advisory("A3", "liba", [{"introduced": None, "fixed": "1.1.0"}], severity=10)
         self.advisory("A4", "libz", [{"introduced": "1.0.0", "fixed": None}], severity=99)
         status, body = self.call("POST", "/plans", "ops", {"day": 0, "slots": 2})
-        # weights: d1/A2 285, d1/A1 150, d3/A2 95, d3/A1 50, d1/A3 30; A4 has no closer.
-        # d1/A1 is skipped (d1 libz already planned); A2's oldest closer is 1.1.0.
+        # libz: 1.2.0 and 2.0.0 both close A1 and A2 (A4 has no fix); the newer one wins.
+        # d1 (criticality 3) gains more than d3 (1); both gain more than d1's liba (severity 10)
         self.assertEqual((status, body["plan"]["upgrades"]), (201, [
-            {"deployment_id": "d1", "package": "libz", "version": "1.1.0"},
-            {"deployment_id": "d3", "package": "libz", "version": "1.1.0"}]))
-        # with room for all, every candidate's (deployment, package) gets one upgrade (rule 4)
+            {"deployment_id": "d1", "package": "libz", "version": "2.0.0"},
+            {"deployment_id": "d3", "package": "libz", "version": "2.0.0"}]))
+        # with room for all, every candidate gets its upgrade (rule 4)
         upgrades = self.call("POST", "/plans", "ops", {"day": 7, "slots": 10})[1]["plan"][
             "upgrades"]
         self.assertEqual([(u["deployment_id"], u["package"], u["version"]) for u in upgrades],
-                         [("d1", "libz", "1.1.0"), ("d3", "libz", "1.1.0"),
+                         [("d1", "libz", "2.0.0"), ("d3", "libz", "2.0.0"),
                           ("d1", "liba", "1.1.0")])
+
+    def test_plan_avoids_a_version_that_opens_a_worse_exposure(self):
+        for version in ("1.0.0", "1.1.0", "1.2.0"):
+            self.release("libz", version)
+        self.scan("d1", [("libz", "1.0.0")])
+        self.advisory("A1", "libz", [{"introduced": "1.0.0", "fixed": "1.1.0"}], severity=30)
+        self.advisory("A2", "libz", [{"introduced": "1.2.0", "fixed": None}], severity=90)
+        upgrades = self.call("POST", "/plans", "ops", {"day": 0, "slots": 1})[1]["plan"][
+            "upgrades"]
+        self.assertEqual(upgrades, [{"deployment_id": "d1", "package": "libz",
+                                     "version": "1.1.0"}])
+
+
+if __name__ == "__main__":
+    unittest.main()
