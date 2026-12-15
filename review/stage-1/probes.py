@@ -609,14 +609,66 @@ def policy_world(svc, slots, change_d2=True):
     return svc.post("/plans", OPS, {"day": 7, "slots": slots})
 
 
+def rule_violations(plan, slots, day, windows, running, releases, advisories):
+    """Rules 3 and 4 of §1 for `plan` against the probe's own model of what the service was told.
+    windows: dep -> list; running: dep -> {pkg: version text}; releases: pkg -> set of texts;
+    advisories: aid -> (pkg, [(introduced, fixed)]) with version texts or None."""
+    def v(t):
+        return tuple(int(x) for x in t.split("."))
+
+    def inside(t, ranges):
+        return any((a is None or v(t) >= v(a)) and (b is None or v(t) < v(b)) for a, b in ranges)
+
+    bad, done = [], set()
+    ups = plan.get("upgrades") if isinstance(plan, dict) else None
+    if plan.get("day") != day or plan.get("slots") != slots or not isinstance(ups, list):
+        return [f"plan does not echo day/slots or has no upgrades list: {plan}"]
+    if len(ups) > slots:
+        bad.append(f"{len(ups)} upgrades > {slots} slots")
+    for u in ups:
+        d, pkg, ver = u.get("deployment_id"), u.get("package"), u.get("version")
+        if d not in windows or day % 7 not in windows[d]:
+            bad.append(f"{d} not windowed on day {day}")
+            continue
+        if pkg not in running.get(d, {}):
+            bad.append(f"{d} does not run {pkg}")
+            continue
+        if ver not in releases.get(pkg, ()) or not v(ver) > v(running[d][pkg]):
+            bad.append(f"{d} {pkg} {ver} not a released version newer than {running[d][pkg]}")
+        if (d, pkg) in done:
+            bad.append(f"{d} {pkg} upgraded twice")
+        done.add((d, pkg))
+    if len(ups) < slots:
+        for aid, (pkg, ranges) in advisories.items():
+            for d, pkgs in running.items():
+                if pkg not in pkgs or day % 7 not in windows[d] or (d, pkg) in done:
+                    continue
+                if not inside(pkgs[pkg], ranges):
+                    continue
+                closers = [r for r in releases.get(pkg, ()) if v(r) > v(pkgs[pkg]) and not inside(r, ranges)]
+                if closers:
+                    bad.append(f"rule 4: {len(ups)} of {slots} used while {d} {pkg} -> {min(closers, key=v)} closes {aid}")
+    return bad
+
+
+def policy_model(change_d2=True):
+    windows = {"d1": [0, 3], "d2": [0] if change_d2 else [1], "d3": list(range(7))}
+    running = {"d1": {"libz": "1.0.0", "libq": "1.0.0"}, "d2": {"libz": "1.0.0"}, "d3": {"libz": "1.1.0"}}
+    releases = {"libz": {"1.0.0", "1.1.0", "1.2.0", "1.3.0", "2.0.0"}, "libq": {"1.0.0", "1.5.0"}}
+    advisories = {"A9": ("libz", [("1.0.0", "1.2.0")]), "A2": ("libz", [(None, "1.3.0")]),
+                  "A10": ("libz", [("1.0.0", "1.1.0")]), "B1": ("libq", [("1.0.0", "1.5.0")]),
+                  "NF": ("libq", [(None, None)])}
+    return windows, running, releases, advisories
+
+
 def p_plans(svc):
-    full = [{"deployment_id": "d1", "package": "libq", "version": "1.5.0"},
-            {"deployment_id": "d3", "package": "libz", "version": "1.3.0"},
-            {"deployment_id": "d1", "package": "libz", "version": "1.1.0"},
-            {"deployment_id": "d2", "package": "libz", "version": "1.1.0"}]
+    """Plan behaviour every planner must have (rules 1, 3, 4; §10). Policy-agnostic."""
+    for slots, change, want_n in ((10, True, 4), (3, True, 3), (2, True, 2), (10, False, 3), (1, False, 1)):
+        s, js = policy_world(svc, slots, change_d2=change)
+        bad = rule_violations(js.get("plan", {}) if isinstance(js, dict) else {}, slots, 7, *policy_model(change))
+        check(f"rules 3/4 hold, slots {slots}, d2 windowed {change}", s == 201 and not bad, f"{s} {bad} {js}")
+        check(f"slots {slots}: {want_n} upgrades (rule 4 fills while closers remain)", s == 201 and len(js["plan"]["upgrades"]) == want_n, str(js))
     s, js = policy_world(svc, 10)
-    check("§14 plan, 10 slots: exploited first, string tie-breaks, oldest closer, one per pair, change applies on its day",
-          s == 201 and js == {"plan": {"day": 7, "slots": 10, "upgrades": full}}, f"{s} {js}")
     before = exposures(svc)
     s2, dep = svc.get("/deployments/d1", OPS)
     check("plan changes nothing a deployment runs", dep["deployment"]["packages"] ==
@@ -626,11 +678,32 @@ def p_plans(svc):
     expect("plan for stale day -> 409 stale_time", svc.post("/plans", OPS, {"day": 6, "slots": 1}), 409, "stale_time")
     s, js = svc.post("/plans", OPS, {"day": 8, "slots": 0})
     check("slots 0 -> empty plan", s == 201 and js == {"plan": {"day": 8, "slots": 0, "upgrades": []}}, f"{s} {js}")
+    base_world(svc)
+    scan(svc, "d3", [("libz", "2.0.0")], 0)
+    adv(svc, "F1", "libz", [("2.0.0", "2.0.1")], 95, 0)
+    s, js = svc.post("/plans", OPS, {"day": 0, "slots": 5})
+    bad = rule_violations(js["plan"], 5, 0, {"d1": [0, 3], "d2": [1], "d3": list(range(7))},
+                          {"d3": {"libz": "2.0.0"}}, {"libz": {"1.0.0", "1.1.0", "1.2.0", "1.3.0", "2.0.0"}},
+                          {"F1": ("libz", [("2.0.0", "2.0.1")])})
+    check("no released closer: rules hold (may use spare slots, never older/unreleased)", s == 201 and not bad, f"{bad} {js}")
+    svc.post("/releases", FEED, {"package": "libz", "version": "2.0.1", "day": 1})
+    s, js = svc.post("/plans", OPS, {"day": 1, "slots": 5})
+    check("closer released next day -> planned", js["plan"]["upgrades"] == [{"deployment_id": "d3", "package": "libz", "version": "2.0.1"}], f"{s} {js}")
+
+
+def p_plan14(svc):
+    """§14 exactly: applies to the correctness delivery (WO-5) and the inspector's baseline only."""
+    full = [{"deployment_id": "d1", "package": "libq", "version": "1.5.0"},
+            {"deployment_id": "d3", "package": "libz", "version": "1.3.0"},
+            {"deployment_id": "d1", "package": "libz", "version": "1.1.0"},
+            {"deployment_id": "d2", "package": "libz", "version": "1.1.0"}]
+    s, js = policy_world(svc, 10)
+    check("§14 plan, 10 slots: exploited first, string tie-breaks, oldest closer, one per pair, change applies on its day",
+          s == 201 and js == {"plan": {"day": 7, "slots": 10, "upgrades": full}}, f"{s} {js}")
     s, js = policy_world(svc, 3)
     check("§14 plan, 3 slots: first three", s == 201 and js["plan"]["upgrades"] == full[:3], f"{s} {js}")
     s, js = policy_world(svc, 10, change_d2=False)
-    check("deployment outside its windows gets nothing", s == 201 and js["plan"]["upgrades"] == full[:3], f"{s} {js}")
-    # overdue ×5 in the ranking
+    check("§14 deployment outside its windows gets nothing", s == 201 and js["plan"]["upgrades"] == full[:3], f"{s} {js}")
     base_world(svc)
     for v in ("1.0.0", "2.0.0"):
         svc.post("/releases", FEED, {"package": "libo", "version": v, "day": 0})
@@ -639,17 +712,101 @@ def p_plans(svc):
     scan(svc, "d3", [("libz", "1.0.0")], 13)
     adv(svc, "Z2", "libz", [(None, "1.1.0")], 100, 13)          # d3 crit 5: 500, not overdue
     s, js = svc.post("/plans", OPS, {"day": 14, "slots": 1})
-    check("overdue x5 ranks d1 (1350) above d3 (500)", s == 201 and js["plan"]["upgrades"] ==
+    check("§14 overdue x5 ranks d1 (1350) above d3 (500)", s == 201 and js["plan"]["upgrades"] ==
           [{"deployment_id": "d1", "package": "libo", "version": "2.0.0"}], f"{s} {js}")
-    # rule 4 with nothing closable: fewer upgrades is fine; plan for a fix not yet released
     base_world(svc)
     scan(svc, "d3", [("libz", "2.0.0")], 0)
     adv(svc, "F1", "libz", [("2.0.0", "2.0.1")], 95, 0)
     s, js = svc.post("/plans", OPS, {"day": 0, "slots": 5})
-    check("no released closer -> empty plan", s == 201 and js["plan"]["upgrades"] == [], f"{s} {js}")
-    svc.post("/releases", FEED, {"package": "libz", "version": "2.0.1", "day": 1})
-    s, js = svc.post("/plans", OPS, {"day": 1, "slots": 5})
-    check("closer released next day -> planned", js["plan"]["upgrades"] == [{"deployment_id": "d3", "package": "libz", "version": "2.0.1"}], f"{s} {js}")
+    check("§14 no released closer -> empty plan", s == 201 and js["plan"]["upgrades"] == [], f"{s} {js}")
+
+
+def p_rules(svc):
+    """Randomised quarters checked against the probe's own model: rules 3 and 4 on every plan,
+    exposures as told, and plan determinism (same state via export/import -> same plan)."""
+    import random
+    for seed in (11, 22, 33):
+        rng = random.Random(seed)
+        deps = {f"dep-{i:02}": {"team_id": f"team{i % 3}", "criticality": rng.randint(1, 5),
+                                "windows": sorted(rng.sample(range(7), rng.choice((1, 2, 7))))} for i in range(14)}
+        reset = {"teams": [{"team_id": f"team{i}", "token": f"rt-{seed}-{i}"} for i in range(3)],
+                 "deployments": [{"deployment_id": d, **x} for d, x in deps.items()],
+                 "feed_token": FEED, "scanner_token": SCAN, "ops_token": OPS}
+        svc.reset(reset)
+        pkgs = [f"pk{i}" for i in range(6)]
+        releases = {p: ["1.0.0"] for p in pkgs}
+        for p in pkgs:
+            svc.post("/releases", FEED, {"package": p, "version": "1.0.0", "day": 0})
+        running = {d: {} for d in deps}
+        windows = {d: x["windows"] for d, x in deps.items()}
+        advisories, n_adv, plan_up = {}, 0, []
+        violations, mismatches, plans = [], [], 0
+        for day in range(28):
+            for p in pkgs:
+                if rng.random() < 0.5:
+                    a, b, c = map(int, releases[p][-1].split("."))
+                    nxt = rng.choice((f"{a}.{b}.{c + 1}", f"{a}.{b + 1}.0", f"{a + 1}.0.0", f"{a}.{b}.{c + 1}"))
+                    releases[p].append(nxt)
+                    svc.post("/releases", FEED, {"package": p, "version": nxt, "day": day})
+            for _ in range(rng.choice((0, 1, 2))):
+                p = rng.choice(pkgs)
+                n_adv += 1
+                rel = releases[p]
+                i = rng.randrange(len(rel))
+                intro = None if rng.random() < 0.2 else rel[i]
+                if rng.random() < 0.15:
+                    fixed = None
+                elif i + 1 < len(rel) and rng.random() < 0.7:
+                    fixed = rel[rng.randrange(i + 1, len(rel))]
+                else:
+                    a, b, c = map(int, rel[-1].split("."))
+                    fixed = f"{a}.{b}.{c + 1}"          # fix not released yet
+                if intro is not None and fixed is not None and not tuple(map(int, intro.split("."))) < tuple(map(int, fixed.split("."))):
+                    intro = None
+                ranges = [(intro, fixed)]
+                aid = f"ADVZ{n_adv:03}"
+                advisories[aid] = (p, ranges)
+                adv(svc, aid, p, ranges, rng.randint(0, 100), day, lik=rng.randint(0, 1000))
+            if rng.random() < 0.2:
+                d = rng.choice(list(deps))
+                windows[d] = sorted(rng.sample(range(7), rng.choice((1, 2, 7))))
+                svc.post(f"/deployments/{d}/changes", OPS, {"day": day, "windows": windows[d]})
+            changed = set()
+            for u in plan_up:
+                running[u["deployment_id"]][u["package"]] = u["version"]
+                changed.add(u["deployment_id"])
+            for d in deps:
+                if rng.random() < (0.6 if day == 0 else 0.1):
+                    for p in rng.sample(pkgs, rng.randint(1, 3)):
+                        running[d][p] = rng.choice(releases[p])
+                    changed.add(d)
+            for d in sorted(changed):
+                scan(svc, d, sorted(running[d].items()), day)
+            slots = rng.choice((0, 1, 2, 3, 5, 8, 40))
+            s, doc = svc.get("/_test/export") if day in (9, 20) else (None, None)
+            s, js = svc.post("/plans", OPS, {"day": day, "slots": slots})
+            plans += 1
+            if s != 201:
+                violations.append(f"day {day}: plan answered {s} {js}")
+                plan_up = []
+                continue
+            bad = rule_violations(js["plan"], slots, day, windows, running, {p: set(r) for p, r in releases.items()}, advisories)
+            violations += [f"seed {seed} day {day}: {b}" for b in bad]
+            plan_up = js["plan"]["upgrades"]
+            if doc is not None:
+                s2, _ = svc.call("POST", "/_test/import", body=doc)
+                s3, again = svc.post("/plans", OPS, {"day": day, "slots": slots})
+                check(f"seed {seed} day {day}: same state (export/import) gives the same plan", s2 == 204 and (s3, again) == (s, js), f"{s2} {s3} {again} vs {js}")
+
+            def v(t):
+                return tuple(int(x) for x in t.split("."))
+            want = sorted((d, a) for a, (p, rs) in advisories.items() for d in deps
+                          if p in running[d] and any((i is None or v(running[d][p]) >= v(i)) and (f is None or v(running[d][p]) < v(f)) for i, f in rs))
+            got = sorted((r["deployment_id"], r["advisory_id"]) for r in exposures(svc))
+            if got != want:
+                mismatches.append(f"seed {seed} day {day}: {len(got)} listed vs {len(want)} by model")
+        check(f"seed {seed}: rules 3 and 4 on {plans} plans", not violations, "; ".join(violations[:4]))
+        check(f"seed {seed}: exposures equal the probe's model every day", not mismatches, "; ".join(mismatches[:3]))
 
 
 def p_reset(svc):
@@ -844,7 +1001,7 @@ PROBES = {"P-HEALTH": p_health, "P-AUTH": p_auth, "P-ORDER": p_order, "P-DAY": p
           "P-VER": p_versions, "P-RANGE": p_ranges, "P-NAMES": p_names, "P-BODY": p_body,
           "P-RELADV": p_releases_advisories, "P-SCAN": p_scans_deployments,
           "P-EXP": p_exposures, "P-PAGE": p_paging, "P-TOK": p_tokens, "P-IDEM": p_idempotency,
-          "P-PLAN": p_plans, "P-RESET": p_reset, "P-XFER": p_transfer, "P-CONC": p_concurrency,
+          "P-PLAN": p_plans, "P-PLAN14": p_plan14, "P-RULES": p_rules, "P-RESET": p_reset, "P-XFER": p_transfer, "P-CONC": p_concurrency,
           "P-ROUTE": p_routes, "P-DUR": None}
 
 
@@ -853,9 +1010,11 @@ def main():
     ap.add_argument("url")
     ap.add_argument("--container")
     ap.add_argument("--only")
+    ap.add_argument("--skip", default="", help="comma list, e.g. P-PLAN14 for WO-6+ deliveries")
     a = ap.parse_args()
     svc = Svc(a.url)
     names = a.only.split(",") if a.only else list(PROBES)
+    names = [n for n in names if n not in a.skip.split(",")]
     for name in names:
         CURRENT[0] = name
         try:

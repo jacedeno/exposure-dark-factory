@@ -36,7 +36,7 @@ start() {
 
 if [[ $what == probes || $what == all ]]; then
   start
-  "$venv" "$here/probes.py" "http://127.0.0.1:$port" --container "$name" > "$out/probes.log" 2>&1 || true
+  "$venv" "$here/probes.py" "http://127.0.0.1:$port" --container "$name" --skip "${SKIP:-}" > "$out/probes.log" 2>&1 || true
   tail -n 30 "$out/probes.log"
 fi
 if [[ $what == measure || $what == all ]]; then

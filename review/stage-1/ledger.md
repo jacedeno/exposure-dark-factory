@@ -57,3 +57,14 @@ latest evidence pointer.
 | R-46 | No secret or credential in the repository (mandate) | READ (grep) | D1 met: verdict-3a428302.md |
 | R-47 | `deployment_id` query on `GET /exposures` checked like a path id (unknown, malformed or another team's → 404) before `limit`/`after` (422) (D-19, brief at 28dc1bff11964226f510eb060cc812f7b6605456) | P-ROUTE | D1 met: verdict-3a428302.md |
 | R-48 | Unknown path 404 not_found; known path with a method it does not take 405 method_not_allowed in the envelope (D-20) | P-ROUTE | D1 met: verdict-3a428302.md |
+
+## WO-6+ (planner objective, brief at dbd488f108ad10f0513418425153313e17aec4bf)
+
+| # | Requirement | How checked | Evidence |
+|---|---|---|---|
+| R-49 | Rules 3 and 4 on every plan, for any planner (D-15, WO-6 hard constraints) | P-PLAN (policy-agnostic, hand-built world), P-RULES (3 randomised 28-day quarters, every plan checked against the probe's own model); SIM rule checks every day | |
+| R-50 | Plan deterministic for a given state and survives replay (WO-6) | P-RULES (export → plan → import → plan again: identical), P-DUR (plan replays after `docker kill`) | |
+| R-51 | Every other answer unchanged; change confined to `stage-1/app/planner.py` and what it reads (WO-6) | READ (`git diff <last accepted>..<delivery> --stat`), all probes except P-PLAN14, SIM audit | |
+| R-52 | No seed worse than baseline; mean loss lower than the last accepted delivery; slowest < 0.5 s on 606 (WO-6) | SIM via `measure.py`, recorded in `objective.md` | |
+| R-53 | Planner uses only what the service was told: no seeds, simulator internals, sample-check data (WO-6) | READ | |
+| R-54 | Clean tree at delivery: no uncommitted changes in `stage-1/` of the shared repo (D-22) | READ (`git status --short stage-1`) at delivery time | |
