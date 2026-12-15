@@ -828,12 +828,24 @@ def p_concurrency(svc):
     check("after concurrent scans exposures match running version", len(exposures(svc)) == want, f"{v} {want}")
 
 
+def p_routes(svc):
+    """D-19 (deployment_id query checked like a path id, before limit/after) and D-20."""
+    base_world(svc)
+    expect("D-19 unknown deployment_id + bad limit -> 404 first", svc.get("/exposures", OPS, deployment_id="nope", limit="0"), 404, "not_found")
+    expect("D-19 malformed deployment_id -> 404", svc.get("/exposures", OPS, deployment_id="a b"), 404, "not_found")
+    expect("D-19 other team's deployment_id + bad after -> 404", svc.get("/exposures", T1, deployment_id="d3", after="x"), 404, "not_found")
+    expect("D-19 known deployment_id + bad limit -> 422", svc.get("/exposures", OPS, deployment_id="d1", limit="0"), 422, "validation_failed")
+    expect("D-20 unknown path -> 404", svc.get("/nothing-here", OPS), 404, "not_found")
+    expect("D-20 GET on POST-only path -> 405", svc.get("/releases", FEED), 405, "method_not_allowed")
+    expect("D-20 POST on GET-only path -> 405", svc.post("/summary", OPS, {}), 405, "method_not_allowed")
+
+
 PROBES = {"P-HEALTH": p_health, "P-AUTH": p_auth, "P-ORDER": p_order, "P-DAY": p_day,
           "P-VER": p_versions, "P-RANGE": p_ranges, "P-NAMES": p_names, "P-BODY": p_body,
           "P-RELADV": p_releases_advisories, "P-SCAN": p_scans_deployments,
           "P-EXP": p_exposures, "P-PAGE": p_paging, "P-TOK": p_tokens, "P-IDEM": p_idempotency,
           "P-PLAN": p_plans, "P-RESET": p_reset, "P-XFER": p_transfer, "P-CONC": p_concurrency,
-          "P-DUR": None}
+          "P-ROUTE": p_routes, "P-DUR": None}
 
 
 def main():

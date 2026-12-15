@@ -25,3 +25,4 @@ Machine-readable: `baseline-losses.json`.
 
 | Delivery (commit) | 101 | 202 | 303 | 404 | 505 | 606 | Mean loss | Mean score | Slowest (s) | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
+| Delivery 1 (3a428302eea22f9ad4f44d843295059fbda272b8) | 60,511,049 | 87,380,700 | 62,589,056 | 49,949,738 | 91,988,228 | 300,932,012 | 108,891,797.2 | 0.0 (all seeds = baseline) | 0.043 | ACCEPT |
