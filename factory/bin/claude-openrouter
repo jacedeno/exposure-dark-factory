@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+# Seat runtime wrapper: runs Claude Code against an open-weight model through OpenRouter's
+# Anthropic-compatible endpoint. Band starts it in place of `claude` (band agent create
+# --spawn-command). The key is read from ~/.secrets/openrouter-lab.env on the seat's machine.
+# The model is the one Band passes with --model (the mandate's Model: line); background and
+# subagent calls use the same model, so no Anthropic model is ever requested.
+set -euo pipefail
+set -a; . "$HOME/.secrets/openrouter-lab.env"; set +a
+model=""
+args=("$@")
+for ((i = 0; i < ${#args[@]}; i++)); do
+  case "${args[i]}" in
+    --model) model=${args[i+1]:-} ;;
+    --model=*) model=${args[i]#--model=} ;;
+  esac
+done
+export ANTHROPIC_BASE_URL=https://openrouter.ai/api
+export ANTHROPIC_AUTH_TOKEN=$OPENROUTER_API_KEY
+export ANTHROPIC_API_KEY=
+if [[ -n "$model" ]]; then
+  export ANTHROPIC_MODEL=$model ANTHROPIC_DEFAULT_OPUS_MODEL=$model ANTHROPIC_DEFAULT_SONNET_MODEL=$model
+  export ANTHROPIC_DEFAULT_HAIKU_MODEL=$model CLAUDE_CODE_SUBAGENT_MODEL=$model
+fi
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
+# Band Desktop's daemon runs from an AppImage and exports PYTHONHOME/PYTHONPATH into its bundle;
+# seats inherit them and the system python3 then dies at startup (seen 2026-12-02 in sf-toy-r1).
+unset PYTHONHOME PYTHONPATH PYTHONDONTWRITEBYTECODE
+# A clean Claude Code config dir: no global CLAUDE.md, skills, hooks, plugins or MCP servers from this
+# machine reach the seat (the event counts those as part of the mandate). Band still passes its own
+# MCP relay and permission mode on the command line. Bare context mode is not used because it only
+# accepts an Anthropic-style API key and leaves Bash, Edit and Read as the only tools.
+export CLAUDE_CONFIG_DIR=${FACTORY_SEAT_CONFIG:-$HOME/band-work/claude-seat-config}
+mkdir -p "$CLAUDE_CONFIG_DIR"
+exec "${CLAUDE_REAL:-$HOME/.local/bin/claude}" "$@"

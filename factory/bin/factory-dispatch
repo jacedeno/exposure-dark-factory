@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Post the owner's dispatch to the run's room, addressed to the director.
+#
+#   factory-dispatch <run-name> <dispatch-file>
+#
+# The file is sent verbatim to the run's current room. In a dark-factory run it is the only owner
+# message in that room, so the script refuses a second dispatch to the same room unless --again is
+# given (a rerun; only while developing the factory). After a seat restart Band redelivers a message
+# a failed turn dropped: never resend then.
+set -euo pipefail
+
+usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+[[ $# -ge 2 ]] || usage
+run=$1; file=$2; again=${3:-}
+state_dir=${FACTORY_STATE:-$HOME/band-work/state}
+state="$state_dir/$run.env"
+# shellcheck source=/dev/null
+source "$state"
+[[ -s "$file" ]] || { echo "empty or missing dispatch file: $file" >&2; exit 1; }
+if grep -q "^DISPATCHED_ROOM=$ROOM_ID\$" "$state" && [[ "$again" != --again ]]; then
+  echo "refusing: room $ROOM_ID of $run was already dispatched (one dispatch per room;" \
+       "factory-seats room <run> <label> opens the next one)" >&2; exit 1
+fi
+if grep -qE '<[A-Z][A-Z_]{2,}>' "$file"; then
+  echo "refusing: unfilled placeholders in $file:" >&2; grep -oE '<[A-Z][A-Z_]{2,}>' "$file" | sort -u >&2; exit 1
+fi
+
+# A seat whose harness sign-in or provider key has stopped working fails its first turn and the
+# dispatch is lost, so prove the director's runtime with one tiny real call first.
+lead="$REPO/mandates/director.md"
+lead_model=$(sed -n '1,6s/^Model:[[:space:]]*//p' "$lead" | head -1)
+lead_provider=$(sed -n '1,6s/^Provider:[[:space:]]*//p' "$lead" | head -1)
+if [[ "$lead_provider" == OpenRouter ]]; then
+  probe=("$REPO/factory/bin/claude-openrouter" --model "$lead_model")
+  hint="the OpenRouter key or model failed (credit, limit or model id)"
+else
+  probe=(claude --model claude-haiku-5-5)
+  hint="sign-in expired? Run \`claude\`, then /login"
+fi
+if ! timeout 120 "${probe[@]}" -p "Reply with the word OK." --max-turns 1 2>&1 | grep -q OK; then
+  echo "refusing: the director's runtime cannot answer ($hint); fix it and restart the seats" \
+       "(band --session <session> restart) before dispatching." >&2
+  exit 1
+fi
+
+band room send "$ROOM_ID" --mention "$SEAT_director" "$(cat "$file")"
+{ echo "DISPATCHED_ROOM=$ROOM_ID"; echo "DISPATCHED_AT=$(date -Is)"; } >> "$state"
+cp "$file" "$state_dir/$run.$ROOM_ID.dispatch.md"
+echo "dispatched to room $ROOM_ID at $(date '+%H:%M %Z')"

@@ -1,0 +1,41 @@
+#!/usr/bin/env bash
+# Path ownership and freeze guard for the result repository.
+# Configuration: factory/factory.conf (seat -> owned paths, increment folders, frozen list).
+set -euo pipefail
+
+root=$(git rev-parse --show-toplevel)
+conf="$root/factory/factory.conf"
+[[ -f "$conf" ]] || exit 0
+# shellcheck source=/dev/null
+source "$conf"
+
+author=$(git var GIT_AUTHOR_IDENT | sed 's/ <.*//')
+seat=""
+for s in $SEATS; do [[ "$author" == "$s" ]] && seat=$s; done
+
+# Frozen folders as committed at HEAD, so the commit that freezes a folder goes through and every
+# later commit is checked against it.
+frozen=$(git show "HEAD:$FROZEN_FILE" 2>/dev/null | sed 's#/*$##' | grep -v '^\s*$' || true)
+
+fail=0
+while IFS= read -r path; do
+  [[ -n "$path" ]] || continue
+  top=${path%%/*}
+  if [[ -n "$frozen" ]] && grep -qxF "$top" <<<"$frozen"; then
+    echo "pre-commit: $path is in the frozen folder $top/ ($FROZEN_FILE)" >&2; fail=1; continue
+  fi
+  if [[ -n "$seat" ]]; then
+    owns_var="OWNS_$seat"
+    if ! grep -qE "${!owns_var}" <<<"$path"; then
+      echo "pre-commit: $seat may not commit $path (owns ${!owns_var})" >&2; fail=1
+    fi
+  elif grep -qE "$INCREMENTS" <<<"$path"; then
+    echo "pre-commit: $author is not a seat and may not commit $path (increment folders belong to the band)" >&2
+    fail=1
+  fi
+done < <(git diff --cached --name-only --no-renames)
+
+if [[ $fail -ne 0 ]]; then
+  echo "pre-commit: refused. Commit only inside the paths your seat owns (factory/team/guidelines.md)." >&2
+  exit 1
+fi

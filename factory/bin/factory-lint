@@ -1,0 +1,74 @@
+#!/usr/bin/env python3
+"""Check that mandates are generic and carry their runtime header.
+
+    factory-lint [--vocabulary FILE]... [--words FILE]... <mandates-dir>
+
+Every mandate must start with `Harness:` and `Model:` lines (`Effort:`, `Provider:` and `Context:` optional). With
+--vocabulary (a JSON list of identifiers, such as a challenge's vocabulary.json) every
+identifier-shaped token in a mandate is checked against it. With --words (one word or phrase
+per line, `#` comments allowed) plain words are checked case-insensitively. Exit 1 on a finding.
+"""
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+SHAPES = (
+    re.compile(r"(?<![a-z0-9_])/[a-z][a-z0-9_]*(?:[/-][a-z0-9_{}]+)*"),  # paths
+    re.compile(r"\b[a-z][a-z0-9]*(?:_[a-z0-9]+)+\b"),                     # snake_case
+    re.compile(r"\b[a-z][a-z0-9]*(?:-[a-z0-9]+)+\b"),                     # kebab-case
+)
+HEADER = re.compile(r"^(Harness|Model|Effort|Provider|Context):\s*\S")
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--vocabulary", action="append", default=[], type=Path)
+    ap.add_argument("--words", action="append", default=[], type=Path)
+    ap.add_argument("mandates", type=Path)
+    args = ap.parse_args()
+
+    vocabulary = set()
+    for f in args.vocabulary:
+        vocabulary.update(t.lower() for t in json.loads(f.read_text()))
+    words = []
+    for f in args.words:
+        for line in f.read_text().splitlines():
+            line = line.split("#", 1)[0].strip().lower()
+            if line:
+                words.append((line, re.compile(rf"\b{re.escape(line)}s?\b")))
+
+    files = sorted(args.mandates.glob("*.md"))
+    if len(files) < 3:
+        print(f"{args.mandates}: {len(files)} mandate(s); a band needs at least three")
+        return 1
+
+    findings = 0
+    for f in files:
+        lines = f.read_text().splitlines()
+        keys = [m.group(1) for m in (HEADER.match(l) for l in lines[:6]) if m]
+        for key in ("Harness", "Model"):
+            if key not in keys:
+                print(f"{f}: missing a '{key}:' line at the top")
+                findings += 1
+        for n, line in enumerate(lines, 1):
+            low = line.lower()
+            for shape in SHAPES:
+                for term in shape.findall(low):
+                    if term in vocabulary:
+                        print(f"{f}:{n}: track identifier '{term}'")
+                        findings += 1
+            for word, pattern in words:
+                if pattern.search(low):
+                    print(f"{f}:{n}: track word '{word}'")
+                    findings += 1
+    if findings:
+        print(f"{findings} finding(s)")
+        return 1
+    print(f"{len(files)} mandates: headers present, no track terms found")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

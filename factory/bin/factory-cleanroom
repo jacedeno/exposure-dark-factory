@@ -1,0 +1,90 @@
+#!/usr/bin/env bash
+# Prove an increment folder builds and boots from a clean checkout in a container with no outbound
+# network, the way a grader starts it.
+#
+#   factory-cleanroom <repo> <folder> [--rev <commit>] [--port N] [--health PATH] [--timeout S]
+#                     [--offline-build] [--prefix NAME]
+#
+# 1. Clones <repo> at <commit> (default HEAD) into a temporary directory: only committed files count.
+# 2. Builds <folder>/Dockerfile. The build may download dependencies, unless --offline-build is
+#    given (then any download fails the check, for rules that forbid network at build time too).
+# 3. Boots the image with --network=none and PORT=<port> (default 8080), and probes the health path
+#    (default /health) from a sidecar sharing the container's loopback, for up to <S> seconds
+#    (default 60).
+# Exit 0 only if every step passed. Every container and image it creates is named <prefix>-...
+# (default factory-cleanroom) and removed at the end. Uses docker, or podman if docker is absent.
+set -euo pipefail
+
+usage() { sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+repo="" folder="" rev=HEAD port=8080 health=/health timeout=60 offline=0 prefix=factory-cleanroom
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --rev) rev=$2; shift 2 ;;
+    --port) port=$2; shift 2 ;;
+    --health) health=$2; shift 2 ;;
+    --timeout) timeout=$2; shift 2 ;;
+    --offline-build) offline=1; shift ;;
+    --prefix) prefix=$2; shift 2 ;;
+    -h|--help) usage ;;
+    -*) echo "unknown option: $1" >&2; usage ;;
+    *) if [[ -z "$repo" ]]; then repo=$1; elif [[ -z "$folder" ]]; then folder=${1%/}; else usage; fi; shift ;;
+  esac
+done
+[[ -n "$repo" && -n "$folder" ]] || usage
+
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then cli=docker
+elif command -v podman >/dev/null 2>&1; then cli=podman
+else echo "factory-cleanroom: no container runtime" >&2; exit 2; fi
+
+work=$(mktemp -d)
+tag="$prefix-$(tr -c 'a-z0-9\n' '-' <<<"$folder")-$$"
+name="$tag-boot"
+probe_image=docker.io/library/busybox:stable
+log() { printf '[cleanroom] %s\n' "$*" >&2; }
+cleanup() {
+  "$cli" rm -f "$name" >/dev/null 2>&1 || true
+  "$cli" rmi -f "$tag" >/dev/null 2>&1 || true
+  rm -rf "$work"
+}
+trap 'rc=$?; cleanup; exit $rc' EXIT
+
+git clone -q "$repo" "$work/src"
+git -C "$work/src" checkout -q "$rev"
+commit=$(git -C "$work/src" rev-parse HEAD)
+dir="$work/src/$folder"
+[[ -f "$dir/Dockerfile" ]] || { log "FAIL: no $folder/Dockerfile at $commit"; exit 1; }
+log "commit $commit, folder $folder, runtime $cli"
+
+build=("$cli" build -q -t "$tag")
+if [[ $offline -eq 1 ]]; then
+  # Base images are what a grader already has; everything else must come from the folder.
+  mapfile -t bases < <(awk 'toupper($1)=="FROM" {
+      img=""; for (i=2;i<=NF;i++) if ($i !~ /^--/) { img=$i; break }
+      for (j=i+1;j<=NF;j++) if (toupper($j)=="AS") stages[tolower($(j+1))]=1
+      if (img!="" && !(tolower(img) in stages) && img!="scratch") print img }' "$dir/Dockerfile" | sort -u)
+  for img in "${bases[@]}"; do "$cli" pull -q "$img" >/dev/null; done
+  build+=(--network=none)
+  log "build, no network"
+else
+  log "build"
+fi
+if ! "${build[@]}" "$dir" >/dev/null; then
+  log "FAIL: the image does not build$([[ $offline -eq 1 ]] && echo ' without network')"; exit 1
+fi
+"$cli" pull -q "$probe_image" >/dev/null
+
+log "boot with --network=none, probe http://127.0.0.1:$port$health"
+"$cli" run -d --name "$name" --network=none -e PORT="$port" "$tag" >/dev/null
+for ((i = 0; i < timeout; i++)); do
+  if [[ "$("$cli" inspect -f '{{.State.Running}}' "$name" 2>/dev/null)" != true ]]; then
+    log "FAIL: the container exited during boot"; "$cli" logs --tail 40 "$name" >&2 || true; exit 1
+  fi
+  if "$cli" run --rm --network "container:$name" "$probe_image" \
+       wget -q -O /dev/null -T 2 "http://127.0.0.1:$port$health" >/dev/null 2>&1; then
+    log "PASS: $folder at $commit built and answered $health with no network after ${i}s"
+    exit 0
+  fi
+  sleep 1
+done
+log "FAIL: no answer on $health within ${timeout}s"; "$cli" logs --tail 40 "$name" >&2 || true
+exit 1

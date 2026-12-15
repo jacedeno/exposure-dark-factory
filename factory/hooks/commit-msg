@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Refuses a commit message that carries tool or model attribution: Co-Authored-By trailers,
+# "Generated with" lines, AI vendor addresses or the robot emoji. The owner's rule is no AI
+# attribution anywhere; a seat's harness may add such a trailer on its own, so the hook stops it.
+set -euo pipefail
+msg_file=$1
+if grep -qiE '^[[:space:]]*co-authored-by:|generated (with|by) |noreply@anthropic\.com|claude\.(ai|com)/(code|claude-code)|🤖' "$msg_file"; then
+  echo "commit refused: the message carries attribution (Co-Authored-By, 'Generated with', a vendor" >&2
+  echo "address or the robot emoji). Remove those lines and commit again:" >&2
+  grep -niE '^[[:space:]]*co-authored-by:|generated (with|by) |noreply@anthropic\.com|claude\.(ai|com)/(code|claude-code)|🤖' "$msg_file" >&2
+  exit 1
+fi

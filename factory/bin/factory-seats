@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Stand the band up in Band Desktop for one result repository, or take it down.
+#
+#   factory-seats create <result-dir> <run-name>   seats from mandates/, a team, a room with the owner
+#   factory-seats room <run-name> <label>          a fresh room for the next increment (same seats)
+#   factory-seats status <run-name>                seats, room and participants
+#   factory-seats remove <run-name> --room-downloaded
+#                                                  delete the run's seats (download the room first)
+#
+# One seat per mandates/<seat>.md, named <seat>, running the harness, model and effort its header
+# names, with the mandate file live-linked as its instructions and the result repository as its
+# workspace. Optional header lines: `Provider: Anthropic` runs Claude Code on the owner's subscription
+# through factory/bin/claude-subscription (a clean config dir with its own login); `Provider: OpenRouter` runs Claude Code against an open-weight
+# model through factory/bin/claude-openrouter in the result repository, which also gives the
+# seat a clean Claude Code config dir; `Context: <mode>` passes --claude-context-mode. Band cannot
+# deny its own question tools (AskUserQuestion is a control tool), so the mandates are the only guard
+# against a seat asking the owner. Run state (ids) goes to $FACTORY_STATE/<run-name>.env (default
+# ~/band-work/state), never into the result repository. Needs `band` (Band Desktop 0.4.18+) with its
+# daemon running.
+set -euo pipefail
+
+usage() { sed -n '2,17p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+state_dir=${FACTORY_STATE:-$HOME/band-work/state}
+json() { python3 -c "import json,sys; d=json.load(sys.stdin); print($1)"; }
+
+header() { # header <file> <key>
+  sed -n "1,6s/^$2:[[:space:]]*//p" "$1" | head -1
+}
+
+transport_for() {
+  case "$1" in
+    "Claude Code") echo claude-code-cli ;;
+    *) echo "unsupported harness '$1' (this script knows Claude Code)" >&2; return 1 ;;
+  esac
+}
+
+create() {
+  local result=$1 run=$2
+  result=$(cd "$result" && pwd)
+  local state="$state_dir/$run.env"
+  [[ ! -e "$state" ]] || { echo "refusing: $state exists (run name already used)" >&2; exit 1; }
+  mkdir -p "$state_dir"
+  "$result/factory/bin/factory-lint" "$result/mandates"
+
+  local owner_id owner_handle
+  owner_id=$(band whoami --json | json 'd.get("id") or d.get("user_id") or d["user"]["id"]')
+  owner_handle=$(band whoami --json | json 'd.get("handle") or d.get("username") or d["user"]["handle"]')
+
+  {
+    echo "RUN=$run"
+    echo "REPO=$result"
+    echo "OWNER_ID=$owner_id"
+  } > "$state"
+
+  local ids=() seats=()
+  for mandate in "$result"/mandates/*.md; do
+    local seat harness model effort provider context transport id
+    seat=$(basename "$mandate" .md)
+    harness=$(header "$mandate" Harness); model=$(header "$mandate" Model); effort=$(header "$mandate" Effort)
+    provider=$(header "$mandate" Provider); context=$(header "$mandate" Context)
+    transport=$(transport_for "$harness")
+    args=(--name "$seat" --description "Factory seat: $seat ($run)" --transport "$transport"
+          --runtime-model "$model" --claude-permission-mode bypassPermissions
+          --claude-strict-mcp-config --instructions-file "$mandate" --cwd "$result" --json)
+    [[ -n "$effort" ]] && args+=(--runtime-effort "$effort")
+    case "$provider" in
+      "") ;;
+      Anthropic) args+=(--spawn-command "$result/factory/bin/claude-subscription") ;;
+      OpenRouter) args+=(--spawn-command "$result/factory/bin/claude-openrouter") ;;
+      *) echo "unsupported provider '$provider' (this script knows Anthropic and OpenRouter)" >&2; exit 1 ;;
+    esac
+    [[ -n "$context" ]] && args+=(--claude-context-mode "$context")
+    (cd "$result" && band --session "$run-$seat" agent create "${args[@]}" >/dev/null)
+    id=$(band --session "$run-$seat" status --json | json 'd["peer"]["agent_id"]')
+    echo "seat $seat: $id ($harness, $model${effort:+, $effort}${provider:+, $provider}${context:+, $context})"
+    echo "SEAT_${seat}=$id" >> "$state"
+    echo "SESSION_${seat}=$run-$seat" >> "$state"
+    ids+=("$id"); seats+=("$seat")
+  done
+
+  local team_args=() team_id
+  for id in "${ids[@]}"; do team_args+=(--agent "$id"); done
+  team_id=$(band team create "$run" "${team_args[@]}" \
+      --description "Factory band for $run" \
+      --guidelines-file "$result/factory/team/guidelines.md" --json | json 'd.get("id") or d["team"]["id"]')
+  echo "TEAM_ID=$team_id" >> "$state"
+
+  # The director opens the room with the owner and the other seats in it.
+  local with=(--with "$owner_handle") room
+  for s in "${seats[@]}"; do [[ "$s" == director ]] || with+=(--with "$owner_handle/$s"); done
+  room=$(band --session "$run-director" chat new "${with[@]}" \
+    | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+  [[ -n "$room" ]] || { echo "room creation failed" >&2; exit 1; }
+  echo "ROOM_ID=$room" >> "$state"
+  band room rename "$room" "$run" >/dev/null
+  band team add "$run" --room "$room" --json >/dev/null  # guidelines; members are already in
+  echo "room: $room"
+  echo "state: $state"
+  band room participants "$room"
+}
+
+room() { # a fresh room with the owner and every seat, for the next increment of the same band
+  local run=$1 label=$2 state="$state_dir/$1.env" room
+  # shellcheck source=/dev/null
+  source "$state"
+  local owner_handle with
+  owner_handle=$(band whoami --json | json 'd.get("handle") or d.get("username") or d["user"]["handle"]')
+  with=(--with "$owner_handle")
+  for var in $(grep -o '^SEAT_[a-z]*' "$state" | sort -u); do
+    [[ "$var" == SEAT_director ]] || with+=(--with "$owner_handle/${var#SEAT_}")
+  done
+  room=$(band --session "$SESSION_director" chat new "${with[@]}" \
+    | grep -oE '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}' | head -1)
+  [[ -n "$room" ]] || { echo "room creation failed" >&2; exit 1; }
+  band room rename "$room" "$run-$label" >/dev/null
+  band team add "$run" --room "$room" --json >/dev/null
+  { echo "ROOM_ID=$room"; echo "ROOM_${label//[^A-Za-z0-9_]/_}=$room"; } >> "$state"
+  echo "room $run-$label: $room (now the run's current room)"
+  band room participants "$room"
+}
+
+status() {
+  local run=$1 state="$state_dir/$1.env"
+  # shellcheck source=/dev/null
+  source "$state"
+  band list | grep -E " \[$run-" || true
+  echo "room $ROOM_ID:"
+  band room participants "$ROOM_ID"
+}
+
+remove() {
+  local run=$1 state="$state_dir/$1.env"
+  [[ "${2:-}" == --room-downloaded ]] || {
+    echo "refusing: download the room first (Band console: Download full session), then pass --room-downloaded" >&2
+    exit 1; }
+  # shellcheck source=/dev/null
+  source "$state"
+  for var in $(grep -o '^SESSION_[a-z]*' "$state"); do
+    band --session "${!var}" rm || true
+  done
+  band team delete "$run" || true
+  mv "$state" "$state.removed"
+  echo "removed the seats of $run (room $ROOM_ID kept)"
+}
+
+case "${1:-}" in
+  create) [[ $# -eq 3 ]] || usage; create "$2" "$3" ;;
+  room) [[ $# -eq 3 ]] || usage; room "$2" "$3" ;;
+  status) [[ $# -eq 2 ]] || usage; status "$2" ;;
+  remove) [[ $# -ge 2 ]] || usage; remove "$2" "${3:-}" ;;
+  *) usage ;;
+esac

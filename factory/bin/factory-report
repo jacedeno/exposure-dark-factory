@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# Measured time, spend and work split for one run, for FACTORY.md and the presentation.
+#
+#   factory-report <run-name> [<room-id>]      (default: the run's current room)
+#
+# Delivery time is the first to the last message a seat sent in the room (the rule judges use).
+# Spend: tokens per seat from the seats' Claude Code transcripts for the repository (Band does not
+# attribute sessions of agents made with `band agent create`), plus Band's estimate when it has one.
+set -euo pipefail
+
+[[ $# -ge 1 ]] || { sed -n '2,8p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+run=$1
+state_dir=${FACTORY_STATE:-$HOME/band-work/state}
+# shellcheck source=/dev/null
+source "$state_dir/$run.env"
+ROOM_ID=${2:-$ROOM_ID}
+
+pages=$(mktemp -d); trap 'rm -rf "$pages"' EXIT
+cursor=""; n=0
+while :; do
+  n=$((n + 1))
+  if [[ -z "$cursor" ]]; then band room messages "$ROOM_ID" --json > "$pages/$n.json"
+  else band room messages "$ROOM_ID" --json --cursor "$cursor" > "$pages/$n.json"; fi
+  cursor=$(python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print(d['next_cursor'] if d['has_more'] else '')" "$pages/$n.json")
+  [[ -n "$cursor" ]] || break
+done
+
+python3 - "$pages" "$OWNER_ID" <<'EOF'
+import collections, datetime, glob, json, sys
+pages, owner = sys.argv[1], sys.argv[2]
+ms = [m for f in glob.glob(pages + "/*.json") for m in json.load(open(f))["messages"]]
+seat = [m for m in ms if m["sender_id"] != owner and m.get("sender_type") == "Agent"]
+ts = sorted(datetime.datetime.fromisoformat(m["inserted_at"].replace("Z", "+00:00")) for m in seat)
+print(f"room messages: {len(ms)}  seat messages: {len(seat)}")
+if ts:
+    print(f"delivery time: {ts[0]:%Y-%m-%d %H:%M} to {ts[-1]:%H:%M} UTC = {(ts[-1] - ts[0]).total_seconds() / 60:.0f} min")
+texts = collections.Counter(m["sender_name"] for m in seat if m["message_type"] == "text")
+print("text messages per seat:", dict(texts))
+pairs = collections.Counter()
+for m in seat:
+    if m["message_type"] == "text":
+        for to in (m.get("mention_names") or {}).values():
+            pairs[(m["sender_name"], to)] += 1
+print("mentions (from -> to):", {f"{a}->{b}": n for (a, b), n in sorted(pairs.items())})
+EOF
+
+echo "commits per author:"
+git -C "$REPO" shortlog -sn --all | sed 's/^/  /'
+echo "spend (Band estimate, list prices):"
+band usage rooms | grep -E "^ROOM|$ROOM_ID" | sed 's/^/  /' || true
+echo "tokens per seat (Claude Code transcripts in ~/.claude/projects for $REPO):"
+python3 - "$REPO" <<'PY'
+import glob, json, os, sys
+proj = os.path.expanduser("~/.claude/projects/" + sys.argv[1].replace("/", "-"))
+for f in sorted(glob.glob(proj + "/*.jsonl")):
+    seat, seen, t = "?", set(), dict(input=0, output=0, cache_read=0, cache_write=0)
+    for line in open(f):
+        try: d = json.loads(line)
+        except ValueError: continue
+        if seat == "?":
+            for k in ("director", "engineer", "inspector"):
+                if "# " + k.capitalize() + "\\n" in line[:200000]: seat = k
+        m = d.get("message")
+        if isinstance(m, dict) and m.get("usage") and m.get("id") not in seen:
+            seen.add(m.get("id")); u = m["usage"]
+            t["input"] += u.get("input_tokens", 0); t["output"] += u.get("output_tokens", 0)
+            t["cache_read"] += u.get("cache_read_input_tokens", 0)
+            t["cache_write"] += u.get("cache_creation_input_tokens", 0)
+    if sum(t.values()):
+        print(f"  {seat:12} {os.path.basename(f)[:8]}  " + "  ".join(f"{k} {v/1e6:.2f}M" for k, v in t.items()))
+PY

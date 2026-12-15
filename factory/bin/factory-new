@@ -1,0 +1,89 @@
+#!/usr/bin/env bash
+# Create a fresh result repository with this factory in it.
+#
+#   factory-new <result-dir> --increments <regex> [--owner-name <name>] [--owner-email <email>]
+#               [--rename <seat>=<name>]...
+#
+# <regex> matches the paths of the increment folders the job will produce, anchored at the
+# repository root (for example '^stage-[0-9]+/'). The owner identity defaults to the factory
+# repository's git identity; use a no-reply address if the result repository will be public.
+# --rename gives a seat another name everywhere in the result repository (mandate file, handles in
+# every document, seat scripts, commit-hook ownership), for when the Band account already has an
+# agent with the default name. Names are lowercase letters and digits.
+set -euo pipefail
+
+usage() { sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 2; }
+
+factory_root=$(cd "$(dirname "$0")/.." && pwd)
+result=""; increments=""; renames=()
+owner_name=$(git -C "$factory_root" config user.name || true)
+owner_email=$(git -C "$factory_root" config user.email || true)
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --increments) increments=$2; shift 2 ;;
+    --owner-name) owner_name=$2; shift 2 ;;
+    --owner-email) owner_email=$2; shift 2 ;;
+    --rename) [[ "$2" =~ ^(director|engineer|inspector)=[a-z][a-z0-9]*$ ]] ||
+                { echo "bad --rename '$2' (seat=name, lowercase letters and digits)" >&2; exit 2; }
+              renames+=("$2"); shift 2 ;;
+    -h|--help) usage ;;
+    -*) echo "unknown option: $1" >&2; usage ;;
+    *) [[ -z "$result" ]] || usage; result=$1; shift ;;
+  esac
+done
+[[ -n "$result" && -n "$increments" && -n "$owner_name" && -n "$owner_email" ]] || usage
+
+if [[ -e "$result" ]] && [[ -n "$(ls -A "$result" 2>/dev/null)" ]]; then
+  echo "refusing: $result exists and is not empty" >&2; exit 1
+fi
+mkdir -p "$result"
+result=$(cd "$result" && pwd)
+
+"$factory_root/bin/factory-lint" "$factory_root/mandates"
+
+git -C "$result" init -q -b main
+git -C "$result" config user.name "$owner_name"
+git -C "$result" config user.email "$owner_email"
+
+cp "$factory_root/FACTORY.md" "$result/FACTORY.md"
+cp -r "$factory_root/mandates" "$result/mandates"
+mkdir -p "$result/factory"
+cp -r "$factory_root/bin" "$factory_root/hooks" "$factory_root/team" "$result/factory/"
+cp "$factory_root/templates/README.md" "$result/README.md"
+cp "$factory_root/templates/gitignore" "$result/.gitignore"
+
+cat > "$result/factory/factory.conf" <<EOF
+# Read by factory/hooks/pre-commit. Seat name -> the paths (extended regex, from the repository
+# root) that seat may commit to. Any other author is the owner and may not touch increment folders.
+INCREMENTS='$increments'
+SEATS='director engineer inspector'
+OWNS_director='^plan/'
+OWNS_engineer='$increments'
+OWNS_inspector='^review/'
+FROZEN_FILE='plan/frozen'
+EOF
+
+if [[ ${#renames[@]} -gt 0 ]]; then
+  python3 - "$result" "${renames[@]}" <<'PY'
+import pathlib, re, sys
+root = pathlib.Path(sys.argv[1])
+pairs = [a.split("=", 1) for a in sys.argv[2:]]
+for old, new in pairs:
+    (root / "mandates" / f"{old}.md").rename(root / "mandates" / f"{new}.md")
+files = [p for p in [root / "FACTORY.md", root / "README.md", *(root / "mandates").glob("*.md"),
+                     *(root / "factory").rglob("*")] if p.is_file()]
+for p in files:
+    text = p.read_text()
+    for old, new in pairs:  # "_" counts as a separator, so SEAT_<seat> and OWNS_<seat> follow
+        text = re.sub(rf"(?<![A-Za-z0-9]){old}(?![A-Za-z0-9])", new, text)
+        text = re.sub(rf"(?<![A-Za-z0-9]){old.capitalize()}(?![A-Za-z0-9])", new.capitalize(), text)
+    p.write_text(text)
+PY
+fi
+
+git -C "$result" config core.hooksPath factory/hooks
+git -C "$result" add -A
+git -C "$result" commit -q -m "Set up the factory: mandates, team guidelines, seat tooling and commit hook"
+echo "result repository: $result"
+git -C "$result" log --oneline -1

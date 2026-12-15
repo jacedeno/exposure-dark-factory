@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Seat runtime wrapper: runs Claude Code on the owner's Claude subscription with a clean config dir,
+# so no global CLAUDE.md, skills, hooks, plugins, memory or MCP servers from this machine reach the
+# seat (the event counts those as part of the mandate). Band starts it in place of `claude`
+# (band agent create --spawn-command) and passes the model, its MCP relay and the permission mode.
+# The config dir needs one interactive login before the first run:
+#   CLAUDE_CONFIG_DIR=~/band-work/claude-seat-sub claude   then /login
+set -euo pipefail
+# Band Desktop's daemon runs from an AppImage and exports PYTHONHOME/PYTHONPATH into its bundle;
+# seats inherit them and the system python3 then dies at startup (seen 2026-12-02 in sf-toy-r1).
+unset PYTHONHOME PYTHONPATH PYTHONDONTWRITEBYTECODE
+unset ANTHROPIC_BASE_URL ANTHROPIC_AUTH_TOKEN ANTHROPIC_API_KEY CLAUDE_CODE_OAUTH_TOKEN
+export CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 DISABLE_AUTOUPDATER=1
+export CLAUDE_CONFIG_DIR=${FACTORY_SEAT_CONFIG:-$HOME/band-work/claude-seat-sub}
+if [[ ! -s "$CLAUDE_CONFIG_DIR/.credentials.json" ]]; then
+  echo "claude-subscription: no login in $CLAUDE_CONFIG_DIR; run CLAUDE_CONFIG_DIR=$CLAUDE_CONFIG_DIR claude and /login" >&2
+  exit 1
+fi
+exec "${CLAUDE_REAL:-$HOME/.local/bin/claude}" "$@"
