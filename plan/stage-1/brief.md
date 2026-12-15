@@ -141,6 +141,14 @@ Inspector (`review/stage-1/`):
 - **D-20 Unknown routes.** An unknown path is `404 not_found`; a known path with a method it does
   not take is `405 method_not_allowed` (error envelope). Reason: the spec names neither; both are
   standard and no rule depends on them.
+- **D-21 Freeze after objective work.** Delivery 1 (3a428302eea22f9ad4f44d843295059fbda272b8) was
+  accepted on correctness (verdict 8bb6ae3d47a80e23d275c3e36f74e3c32548a512). `stage-1/` is not
+  frozen yet: WO-6 improves the planner inside it. The folder freezes when the last objective
+  delivery is accepted, or stays at the last accepted commit if a later one is rejected.
+- **D-22 Clean tree at delivery.** The harness builds the repository working tree, not a commit.
+  At every delivery the engineer leaves no uncommitted changes in `stage-1/` of the shared
+  repository (work in progress lives in a separate clone or worktree outside the repository).
+  The inspector reviews from clean clones of the delivered commit only.
 
 ## 4. Acceptance evidence for the correctness delivery
 
@@ -195,3 +203,36 @@ fill every slot). Within that, it chooses which upgrades and to which version:
   `exposure-eng-*`; inspector uses 18090-18099 and `exposure-insp-*` / `exposure-baseline`.
   Remove them when done.
 - One check run (harness or simulator measurement) at a time; announce start and end.
+
+## 8. WO-6: planner objective (opened after delivery 1 was accepted)
+
+Goal: a lower quarter loss than the starting policy on the fixed seeds of §5, with every rule kept.
+Last accepted measurement = the baseline losses (101=60511049, 202=87380700, 303=62589056,
+404=49949738, 505=91988228, 606=300932012; score 0.0).
+
+Hard constraints (any breach is a rejection, whatever the loss):
+- rules 3 and 4 of §1: only windowed deployments, only packages they run, only released newer
+  versions, at most one upgrade per (deployment, package), at most `slots`; if any further allowed
+  upgrade would close an open exposure, the plan uses every slot;
+- every other answer of the service unchanged (the change is confined to `stage-1/app/planner.py`
+  and what it needs to read; no change to records, exposures, summary, idempotency, persistence);
+- the plan is deterministic for a given state and survives replay (it is logged, D-13);
+- slowest request under 0.5 s on seed 606 at full volume, every quarter without `WorldError`,
+  audit passes, provided check still green.
+
+Scoring of a delivery: losses on the six seeds; per-seed `quarter_score(loss, baseline_loss)`;
+no seed may be worse than baseline; the mean loss must be lower than the last accepted delivery.
+
+Direction (the engineer chooses and measures; these are not requirements):
+1. Value one slot as an upgrade of a (deployment, package), not of an advisory: the target
+   version is the released newer version that leaves the least weight on that package
+   (closes every advisory it can and opens none); among equals, prefer the newest, which lies
+   outside more future ranges.
+2. Rank (deployment, package) candidates by the weight they remove, weighted by what waiting
+   costs: a deployment whose next window is days away loses more by waiting than one with
+   every day in its windows; an exposure close to or past `fix_by` grows ×5; an unexploited
+   advisory with high likelihood may grow ×10; criticality changes apply from their day.
+3. Spare slots (no closer left) may move windowed deployments to the newest release of
+   packages that carry advisories, to stay out of future ranges.
+Use only what the service has been told (no seeds, no simulator internals at run time), and
+tune on the six fixed seeds plus others of your own; never on the provided check data.
