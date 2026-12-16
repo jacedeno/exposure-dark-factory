@@ -26,5 +26,6 @@ Stop and remove it with `docker rm -f exposure-stage-2`.
 | `app/state.py` | state, operations, exposures, summary |
 | `app/planner.py` | the planner (§10, §11): the decision logic behind the quarter's loss; its docstring states the policy |
 | `app/store.py` | the append-only log that makes state durable |
-| `app/rules.py` | versions, ranges, names, fix-by days, weights |
+| `app/versions.py` | the four ecosystems: each one's version text and order |
+| `app/rules.py` | ranges, names, fix-by days, weights |
 | `tests/` | unit tests: `cd stage-2 && python3 -m unittest` |

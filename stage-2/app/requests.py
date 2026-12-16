@@ -1,11 +1,11 @@
-"""Validation of request bodies (spec §3-§10, D-1, D-5, D-10, D-12, D-15).
+"""Validation of request bodies (spec §3-§10, D-1, D-5, D-10, D-12, D-15; stage 2, D-23..D-34).
 
 Each `*_body` function checks a parsed JSON body and returns it unchanged, or raises a 422
 `ApiError`. None of them look at the state.
 """
 from __future__ import annotations
 
-from . import rules
+from . import rules, versions
 from .errors import criticality, fields, integer, invalid, windows
 
 MOST_RANGES = 10
@@ -27,10 +27,20 @@ def _package(value) -> str:
     return value
 
 
-def _version(value, name: str = "version") -> rules.Version:
-    parsed = rules.parse_version(value)
+def ecosystem(body: dict) -> str:
+    """The optional `ecosystem` of `body` (D-23): absent is plain."""
+    if "ecosystem" not in body:
+        return versions.PLAIN
+    if not versions.is_ecosystem(body["ecosystem"]):
+        raise invalid(f"ecosystem must be one of {', '.join(versions.ECOSYSTEMS)}")
+    return body["ecosystem"]
+
+
+def _version(value, in_ecosystem: str, name: str = "version") -> rules.Version:
+    parsed = versions.key(in_ecosystem, value)
     if parsed is None:
-        raise invalid(f"{name} must be a version MAJOR.MINOR.PATCH")
+        raise invalid(f"{name} must be a {in_ecosystem} version of at most "
+                      f"{versions.LONGEST} characters")
     return parsed
 
 
@@ -53,25 +63,27 @@ def day_only(body) -> dict:
 
 
 def release_body(body) -> dict:
-    fields(body, {"package", "version", "day"})
+    fields(body, {"package", "version", "day"}, {"ecosystem"})
+    _version(body["version"], ecosystem(body))
     _package(body["package"])
-    _version(body["version"])
     integer(body, "day", 0)
     return body
 
 
 def advisory_body(body) -> dict:
-    fields(body, {"advisory_id", "package", "ranges", "severity", "likelihood", "day"})
+    fields(body, {"advisory_id", "package", "ranges", "severity", "likelihood", "day"},
+           {"ecosystem"})
     _id(body["advisory_id"], "advisory_id")
+    in_ecosystem = ecosystem(body)
     _package(body["package"])
     ranges = body["ranges"]
     if not isinstance(ranges, list) or not 1 <= len(ranges) <= MOST_RANGES:
         raise invalid("ranges must hold 1 to 10 ranges")
     for one in ranges:
         fields(one, {"introduced", "fixed"}, what="a range")
-        introduced = None if one["introduced"] is None else _version(one["introduced"],
-                                                                     "introduced")
-        fixed = None if one["fixed"] is None else _version(one["fixed"], "fixed")
+        introduced = None if one["introduced"] is None else _version(
+            one["introduced"], in_ecosystem, "introduced")
+        fixed = None if one["fixed"] is None else _version(one["fixed"], in_ecosystem, "fixed")
         if introduced is not None and fixed is not None and not introduced < fixed:
             raise invalid("a range's introduced must be older than its fixed")
     integer(body, "severity", 0, MOST_SEVERITY)
@@ -88,12 +100,13 @@ def scan_body(body) -> dict:
         raise invalid("packages must be a list")
     seen = set()
     for one in packages:
-        fields(one, {"package", "version"}, what="a package")
+        fields(one, {"package", "version"}, {"ecosystem"}, what="a package")
+        in_ecosystem = ecosystem(one)
         _package(one["package"])
-        _version(one["version"])
-        if one["package"] in seen:
-            raise invalid(f"package {one['package']} is listed twice")
-        seen.add(one["package"])
+        _version(one["version"], in_ecosystem)
+        if (in_ecosystem, one["package"]) in seen:
+            raise invalid(f"{in_ecosystem} package {one['package']} is listed twice")
+        seen.add((in_ecosystem, one["package"]))
     return body
 
 

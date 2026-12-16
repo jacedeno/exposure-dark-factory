@@ -22,8 +22,8 @@ the model leaves it out.
 """
 from __future__ import annotations
 
-from . import rules
-from .state import Advisory, State
+from . import rules, versions
+from .state import Advisory, Package, State
 
 HORIZON = 7               # days of weight an upgrade is credited with
 
@@ -31,7 +31,7 @@ HORIZON = 7               # days of weight an upgrade is credited with
 def make_plan(state: State, day: int, slots: int) -> list[dict]:
     """The upgrades of the plan for `day`, at most `slots`, in the order they were chosen."""
     covering = Covering(state)
-    groups: dict[tuple[str, str], list] = {}
+    groups: dict[tuple[str, Package], list] = {}
     for deployment_id, advisory_id in state.exposure_order():
         if state.deployments[deployment_id].in_window(day):
             exposure = state.exposure(deployment_id, advisory_id)
@@ -45,18 +45,19 @@ def make_plan(state: State, day: int, slots: int) -> list[dict]:
             gain, version = best
             choices.append((-gain, deployment_id, package, version))
     choices.sort()
-    return [{"deployment_id": deployment_id, "package": package, "version": version}
-            for _, deployment_id, package, version in choices[:slots]]
+    return [{"deployment_id": deployment_id, "ecosystem": package[0], "package": package[1],
+             "version": version} for _, deployment_id, package, version in choices[:slots]]
 
 
 def best_target(state: State, covering: "Covering", day: int, criticality: int,  # pylint: disable=too-many-arguments,too-many-positional-arguments
-                package: str, exposures: list) -> tuple[int, str] | None:
+                package: Package, exposures: list) -> tuple[int, str] | None:
     """(gain, version) of the best released version that closes at least one of `exposures`
     (one deployment's open exposures on `package`), or None when no version closes any."""
-    running = rules.parse_version(exposures[0].version)
+    running = versions.key(package[0], exposures[0].version)
     open_ids = {e.advisory_id for e in exposures}
     best_key, best_version = None, None
-    for parsed, text in state.releases_newer(package, running):
+    for release in state.releases_newer(package, running):
+        parsed, text = release.version, release.text
         inside = covering.advisories(package, parsed)
         closed = [e for e in exposures if e.advisory_id not in inside]
         if not closed:
@@ -88,9 +89,9 @@ class Covering:
 
     def __init__(self, state: State):
         self.state = state
-        self._found: dict[tuple[str, rules.Version], frozenset[str]] = {}
+        self._found: dict[tuple[Package, rules.Version], frozenset[str]] = {}
 
-    def advisories(self, package: str, version: rules.Version) -> frozenset[str]:
+    def advisories(self, package: Package, version: rules.Version) -> frozenset[str]:
         found = self._found.get((package, version))
         if found is None:
             found = frozenset(a for a in self.state.advisories_of.get(package, ())

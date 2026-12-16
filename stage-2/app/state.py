@@ -4,15 +4,20 @@ Every mutation is an *operation*: a plain JSON object (`op`) that `State.apply` 
 deterministically. A request is validated elsewhere, turned into an operation, applied, and the
 operation is written to the log; restarting and importing replay the same operations. Nothing
 here reads a clock or a random source.
+
+A package is its ecosystem and its name together (`Package`). Versions are kept as the request
+that gave them wrote them, and compared by their key in the package's ecosystem (`versions`).
 """
 from __future__ import annotations
 
 import bisect
 from dataclasses import dataclass, field
 
-from . import rules
+from . import rules, versions
 
 FEED, SCANNER, OPS = "feed", "scanner", "ops"
+
+Package = tuple[str, str]          # (ecosystem, name)
 
 
 def team_caller(team_id: str) -> str:
@@ -25,13 +30,13 @@ class Deployment:
     team_id: str
     criticality: int
     windows: list[int]
-    packages: dict[str, str] = field(default_factory=dict)   # package -> version text
+    packages: dict[Package, str] = field(default_factory=dict)   # -> version text as scanned
     last_scan_day: int | None = None
 
     def record(self) -> dict:
         return {"deployment_id": self.deployment_id, "team_id": self.team_id,
                 "criticality": self.criticality, "windows": list(self.windows),
-                "packages": [{"package": p, "version": self.packages[p]}
+                "packages": [{"ecosystem": p[0], "package": p[1], "version": self.packages[p]}
                              for p in sorted(self.packages)],
                 "last_scan_day": self.last_scan_day}
 
@@ -40,8 +45,9 @@ class Deployment:
 
 
 @dataclass
-class Advisory:
+class Advisory:  # pylint: disable=too-many-instance-attributes
     advisory_id: str
+    ecosystem: str
     package: str
     ranges: list[dict]                 # as published: [{"introduced", "fixed"}]
     severity: int
@@ -51,26 +57,30 @@ class Advisory:
     parsed: list[rules.Range] = field(default_factory=list)
 
     def __post_init__(self):
-        self.parsed = [(rules.parse_version(r["introduced"]) if r["introduced"] else None,
-                        rules.parse_version(r["fixed"]) if r["fixed"] else None)
+        self.parsed = [tuple(None if bound is None else versions.key(self.ecosystem, bound)
+                             for bound in (r["introduced"], r["fixed"]))
                        for r in self.ranges]
+
+    @property
+    def key(self) -> Package:
+        return self.ecosystem, self.package
 
     def contains(self, version: rules.Version) -> bool:
         return rules.inside(version, self.parsed)
 
     def record(self) -> dict:
-        return {"advisory_id": self.advisory_id, "package": self.package,
-                "ranges": [dict(r) for r in self.ranges], "severity": self.severity,
-                "likelihood": self.likelihood, "published_day": self.published_day,
-                "exploited_day": self.exploited_day}
+        return {"advisory_id": self.advisory_id, "ecosystem": self.ecosystem,
+                "package": self.package, "ranges": [dict(r) for r in self.ranges],
+                "severity": self.severity, "likelihood": self.likelihood,
+                "published_day": self.published_day, "exploited_day": self.exploited_day}
 
 
 @dataclass
 class Exposure:
     deployment_id: str
     advisory_id: str
-    package: str
-    version: str
+    package: Package
+    version: str                       # as the latest scan wrote it
     opened_day: int
     fix_by: int
 
@@ -82,6 +92,13 @@ class Completed:
     body: str          # canonical JSON of the request body
     status: int
     response: str      # the response body as sent
+
+
+@dataclass
+class Release:
+    version: rules.Version             # the key in the package's ecosystem
+    text: str                          # as released
+    yanked: bool = False
 
 
 class State:  # pylint: disable=too-many-instance-attributes
@@ -97,10 +114,10 @@ class State:  # pylint: disable=too-many-instance-attributes
                          **{team_caller(t): token for t, token in self.teams.items()}}
         self.caller_of = {token: caller for caller, token in self.token_of.items()}
         self.used_tokens = set(self.caller_of)
-        self.releases: dict[str, list[tuple[rules.Version, str]]] = {}   # sorted per package
-        self.released: set[tuple[str, str]] = set()
+        self.releases: dict[Package, list[rules.Version]] = {}    # sorted keys per package
+        self.release_of: dict[tuple[Package, rules.Version], Release] = {}
         self.advisories: dict[str, Advisory] = {}
-        self.advisories_of: dict[str, list[str]] = {}   # package -> advisory ids
+        self.advisories_of: dict[Package, list[str]] = {}
         self.exposures: dict[str, dict[str, Exposure]] = {d: {} for d in self.deployments}
         self.plans: dict[int, dict] = {}
         self.highest_day = 0
@@ -114,13 +131,15 @@ class State:  # pylint: disable=too-many-instance-attributes
 
     # ---- queries ---------------------------------------------------------------------------
 
-    def is_released(self, package: str, version: str) -> bool:
-        return (package, version) in self.released
+    def release(self, package: Package, version: rules.Version) -> Release | None:
+        """The release of `package` that is the same version as `version`, if any."""
+        return self.release_of.get((package, version))
 
-    def releases_newer(self, package: str, version: rules.Version) -> list[tuple]:
+    def releases_newer(self, package: Package, version: rules.Version) -> list[Release]:
         """Released versions of `package` newer than `version`, oldest first."""
         known = self.releases.get(package, [])
-        return known[bisect.bisect_right(known, (version, "\U0010ffff")):]
+        return [self.release_of[(package, v)]
+                for v in known[bisect.bisect_right(known, version):]]
 
     def exposure_order(self) -> list[tuple[str, str]]:
         """Every open exposure's (deployment_id, advisory_id), in list order (spec §9)."""
@@ -134,8 +153,9 @@ class State:  # pylint: disable=too-many-instance-attributes
     def exposure_record(self, e: Exposure) -> dict:
         advisory = self.advisories[e.advisory_id]
         return {"deployment_id": e.deployment_id, "advisory_id": e.advisory_id,
-                "package": e.package, "version": e.version, "opened_day": e.opened_day,
-                "fix_by": e.fix_by, "exploited": advisory.exploited_day is not None,
+                "ecosystem": e.package[0], "package": e.package[1], "version": e.version,
+                "opened_day": e.opened_day, "fix_by": e.fix_by,
+                "exploited": advisory.exploited_day is not None,
                 "overdue": self.highest_day > e.fix_by}
 
     def weight(self, e: Exposure, day: int) -> int:
@@ -165,18 +185,20 @@ class State:  # pylint: disable=too-many-instance-attributes
         self.completed[(caller, key)] = done
 
     def _op_release(self, op: dict) -> None:
-        package, text = op["package"], op["version"]
-        bisect.insort(self.releases.setdefault(package, []), (rules.parse_version(text), text))
-        self.released.add((package, text))
+        package, text = (op["ecosystem"], op["package"]), op["version"]
+        version = versions.key(package[0], text)
+        bisect.insort(self.releases.setdefault(package, []), version)
+        self.release_of[(package, version)] = Release(version, text)
 
     def _op_advisory(self, op: dict) -> None:
-        advisory = Advisory(op["advisory_id"], op["package"], op["ranges"], op["severity"],
-                            op["likelihood"], op["day"])
+        advisory = Advisory(op["advisory_id"], op["ecosystem"], op["package"], op["ranges"],
+                            op["severity"], op["likelihood"], op["day"])
         self.advisories[advisory.advisory_id] = advisory
-        self.advisories_of.setdefault(advisory.package, []).append(advisory.advisory_id)
+        self.advisories_of.setdefault(advisory.key, []).append(advisory.advisory_id)
         for deployment in self.deployments.values():
-            running = deployment.packages.get(advisory.package)
-            if running is not None and advisory.contains(rules.parse_version(running)):
+            running = deployment.packages.get(advisory.key)
+            if running is not None and advisory.contains(versions.key(advisory.ecosystem,
+                                                                      running)):
                 self._open(deployment.deployment_id, advisory, running, op["day"])
 
     def _op_exploited(self, op: dict) -> None:
@@ -184,7 +206,7 @@ class State:  # pylint: disable=too-many-instance-attributes
 
     def _op_scan(self, op: dict) -> None:
         deployment = self.deployments[op["deployment_id"]]
-        deployment.packages = {p: v for p, v in op["packages"]}
+        deployment.packages = {(e, p): v for e, p, v in op["packages"]}
         deployment.last_scan_day = op["day"]
         self._refresh(deployment, op["day"])
 
@@ -210,18 +232,19 @@ class State:  # pylint: disable=too-many-instance-attributes
 
     def _open(self, deployment_id: str, advisory: Advisory, running: str, day: int) -> None:
         self.exposures[deployment_id][advisory.advisory_id] = Exposure(
-            deployment_id, advisory.advisory_id, advisory.package, running, day,
+            deployment_id, advisory.advisory_id, advisory.key, running, day,
             rules.fix_by(day, advisory.severity))
         self._order = None
 
     def _refresh(self, deployment: Deployment, day: int) -> None:
-        """Open and close a deployment's exposures after a scan (spec §9, D-6)."""
+        """Open and close a deployment's exposures after a scan (spec §9, D-6). A version
+        written another way is the same version: the exposure stays, with the new text."""
         holding: dict[str, tuple[Advisory, str]] = {}
         for package, running in deployment.packages.items():
             ids = self.advisories_of.get(package)
             if not ids:
                 continue
-            at = rules.parse_version(running)
+            at = versions.key(package[0], running)
             for advisory_id in ids:
                 advisory = self.advisories[advisory_id]
                 if advisory.contains(at):

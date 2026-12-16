@@ -17,7 +17,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from urllib.parse import parse_qs, unquote, urlsplit
 
-from . import planner, requests, rules
+from . import planner, requests, rules, versions
 from .errors import ApiError, conflict, fields, invalid, not_found
 from .state import FEED, OPS, SCANNER, Completed, State, team_caller
 from .store import Log, dumps
@@ -73,18 +73,22 @@ class Command:
 # ---- state checks and operations of each command -------------------------------------------
 
 def _release(_service, state: State, _ids, body):
-    if state.is_released(body["package"], body["version"]):
-        raise conflict("already_released", f"{body['package']} {body['version']} is released")
-    op = {"kind": "release", "package": body["package"], "version": body["version"],
-          "day": body["day"]}
-    return 201, {"release": {k: body[k] for k in ("package", "version", "day")}}, op
+    in_ecosystem = requests.ecosystem(body)
+    if state.release((in_ecosystem, body["package"]),
+                     versions.key(in_ecosystem, body["version"])) is not None:
+        raise conflict("already_released", f"{in_ecosystem} {body['package']} "
+                                           f"{body['version']} is released")
+    op = {"kind": "release", "ecosystem": in_ecosystem, "package": body["package"],
+          "version": body["version"], "day": body["day"]}
+    return 201, {"release": {k: op[k] for k in ("ecosystem", "package", "version", "day")}}, op
 
 
 def _advisory(_service, state: State, _ids, body):
     if body["advisory_id"] in state.advisories:
         raise conflict("already_exists", f"advisory {body['advisory_id']} exists")
-    op = {"kind": "advisory", **{k: body[k] for k in
-                                 ("advisory_id", "package", "severity", "likelihood", "day")},
+    op = {"kind": "advisory", "advisory_id": body["advisory_id"],
+          "ecosystem": requests.ecosystem(body),
+          **{k: body[k] for k in ("package", "severity", "likelihood", "day")},
           "ranges": [{"introduced": r["introduced"], "fixed": r["fixed"]}
                      for r in body["ranges"]]}
     return 201, None, op
@@ -97,12 +101,15 @@ def _exploited(_service, state: State, ids, body):
 
 
 def _scan(_service, state: State, ids, body):
+    packages = []
     for one in body["packages"]:
-        if not state.is_released(one["package"], one["version"]):
-            raise conflict("unknown_release",
-                           f"{one['package']} {one['version']} has not been released")
-    packages = sorted([one["package"], one["version"]] for one in body["packages"])
-    return 200, None, {"kind": "scan", "deployment_id": ids[0], "packages": packages,
+        in_ecosystem = requests.ecosystem(one)
+        if state.release((in_ecosystem, one["package"]),
+                         versions.key(in_ecosystem, one["version"])) is None:
+            raise conflict("unknown_release", f"{in_ecosystem} {one['package']} "
+                                              f"{one['version']} has not been released")
+        packages.append([in_ecosystem, one["package"], one["version"]])
+    return 200, None, {"kind": "scan", "deployment_id": ids[0], "packages": sorted(packages),
                        "day": body["day"]}
 
 
@@ -309,6 +316,7 @@ class Service:
             self._visible_deployment(state, caller, only)
         limit = self._limit(query.get("limit", [None])[0])
         after = self._after(query.get("after", [None])[0])
+        in_ecosystem = self._ecosystem(query.get("ecosystem", [None])[0])
 
         order = state.exposure_order()
         start = 0
@@ -323,9 +331,12 @@ class Service:
             if caller != OPS and \
                     team_caller(state.deployments[deployment_id].team_id) != caller:
                 continue
+            exposure = state.exposure(deployment_id, advisory_id)
+            if in_ecosystem is not None and exposure.package[0] != in_ecosystem:
+                continue
             if len(rows) == limit:
                 return {"exposures": rows, "has_more": True}
-            rows.append(state.exposure_record(state.exposure(deployment_id, advisory_id)))
+            rows.append(state.exposure_record(exposure))
         return {"exposures": rows, "has_more": False}
 
     @staticmethod
@@ -335,6 +346,12 @@ class Service:
         if not (text.isascii() and text.isdigit()) or not 1 <= int(text) <= MOST_LIMIT:
             raise invalid("limit must be an integer 1..500")
         return int(text)
+
+    @staticmethod
+    def _ecosystem(text: str | None) -> str | None:
+        if text is not None and not versions.is_ecosystem(text):
+            raise invalid(f"ecosystem must be one of {', '.join(versions.ECOSYSTEMS)}")
+        return text
 
     @staticmethod
     def _after(text: str | None) -> tuple[str, str] | None:

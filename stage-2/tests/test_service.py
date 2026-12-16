@@ -1,76 +1,14 @@
 """Unit tests of the service without HTTP. Run from stage-2/: python3 -m unittest -v"""
 from __future__ import annotations
 
-import json
-import tempfile
 import unittest
 
 from app.service import Service
 
-RESET = {
-    "teams": [{"team_id": "t1", "token": "team1"}, {"team_id": "t2", "token": "team2"}],
-    "deployments": [
-        {"deployment_id": "d1", "team_id": "t1", "criticality": 3, "windows": [0, 3]},
-        {"deployment_id": "d2", "team_id": "t2", "criticality": 5, "windows": [1]},
-        {"deployment_id": "d3", "team_id": "t1", "criticality": 1, "windows": [0]},
-    ],
-    "feed_token": "feed", "scanner_token": "scan", "ops_token": "ops",
-}
+from .base import RESET, Harness, Headers
 
 
-class Headers(dict):
-    def get(self, name, default=None):
-        for key, value in self.items():
-            if key.lower() == name.lower():
-                return value
-        return default
-
-
-class ServiceTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
-    def setUp(self):
-        self.folder = tempfile.TemporaryDirectory()  # pylint: disable=consider-using-with
-        self.service = Service(self.folder.name)
-        self.keys = 0
-        self.assertEqual(self.call("POST", "/_test/reset", body=RESET)[0], 204)
-
-    def tearDown(self):
-        self.service.log.close()
-        self.folder.cleanup()
-
-    def call(self, method, path, token=None, body=None, key=None, raw=None):
-        headers = Headers()
-        if token:
-            headers["Authorization"] = f"Bearer {token}"
-        if method == "POST" and not path.startswith("/_test") and key is not False:
-            if key is None:
-                self.keys += 1
-                key = f"k{self.keys}"
-            headers["Idempotency-Key"] = key
-        data = raw if raw is not None else (json.dumps(body).encode() if body is not None
-                                            else b"")
-        status, text = self.service.handle(method, path, headers, data)
-        return status, (json.loads(text) if text else None)
-
-    def code(self, *args, **kwargs):
-        status, body = self.call(*args, **kwargs)
-        return status, (body or {}).get("error", {}).get("code")
-
-    def release(self, package, version, day=0):
-        return self.call("POST", "/releases", "feed",
-                         {"package": package, "version": version, "day": day})
-
-    def advisory(self, advisory_id, package, ranges, severity=75, day=0, likelihood=10):
-        return self.call("POST", "/advisories", "feed", {
-            "advisory_id": advisory_id, "package": package, "ranges": ranges,
-            "severity": severity, "likelihood": likelihood, "day": day})
-
-    def scan(self, deployment_id, packages, day=0):
-        return self.call("POST", f"/deployments/{deployment_id}/scans", "scan", {
-            "day": day, "packages": [{"package": p, "version": v} for p, v in packages]})
-
-    def exposures(self, token="ops", query=""):
-        return self.call("GET", f"/exposures{query}", token)
-
+class ServiceTest(Harness):  # pylint: disable=too-many-public-methods
     # ---- §4, §5: check order, callers, tokens ---------------------------------------------
 
     def test_health_and_unknown_path(self):
@@ -159,7 +97,8 @@ class ServiceTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.assertEqual(status, 201)
         self.assertEqual(body["advisory"]["published_day"], 2)
         rows = self.exposures()[1]["exposures"]
-        self.assertEqual(rows, [{"deployment_id": "d1", "advisory_id": "A1", "package": "libz",
+        self.assertEqual(rows, [{"deployment_id": "d1", "advisory_id": "A1",
+                                 "ecosystem": "plain", "package": "libz",
                                  "version": "1.9.0", "opened_day": 2, "fix_by": 9,
                                  "exploited": False, "overdue": False}])
         # moving inside the range keeps the exposure (D-6)
@@ -329,8 +268,8 @@ class ServiceTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         # libz: 1.2.0 and 2.0.0 both close A1 and A2 (A4 has no fix); the newer one wins.
         # d1 (criticality 3) gains more than d3 (1); both gain more than d1's liba (severity 10)
         self.assertEqual((status, body["plan"]["upgrades"]), (201, [
-            {"deployment_id": "d1", "package": "libz", "version": "2.0.0"},
-            {"deployment_id": "d3", "package": "libz", "version": "2.0.0"}]))
+            {"deployment_id": "d1", "ecosystem": "plain", "package": "libz", "version": "2.0.0"},
+            {"deployment_id": "d3", "ecosystem": "plain", "package": "libz", "version": "2.0.0"}]))
         # with room for all, every candidate gets its upgrade (rule 4)
         upgrades = self.call("POST", "/plans", "ops", {"day": 7, "slots": 10})[1]["plan"][
             "upgrades"]
@@ -346,8 +285,8 @@ class ServiceTest(unittest.TestCase):  # pylint: disable=too-many-public-methods
         self.advisory("A2", "libz", [{"introduced": "1.2.0", "fixed": None}], severity=90)
         upgrades = self.call("POST", "/plans", "ops", {"day": 0, "slots": 1})[1]["plan"][
             "upgrades"]
-        self.assertEqual(upgrades, [{"deployment_id": "d1", "package": "libz",
-                                     "version": "1.1.0"}])
+        self.assertEqual(upgrades, [{"deployment_id": "d1", "ecosystem": "plain",
+                                     "package": "libz", "version": "1.1.0"}])
 
 
 if __name__ == "__main__":
