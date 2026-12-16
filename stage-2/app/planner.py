@@ -33,7 +33,8 @@ def make_plan(state: State, day: int, slots: int) -> list[dict]:
     covering = Covering(state)
     groups: dict[tuple[str, Package], list] = {}
     for deployment_id, advisory_id in state.exposure_order():
-        if state.deployments[deployment_id].in_window(day):
+        if state.deployments[deployment_id].in_window(day) and \
+                not state.frozen(deployment_id, day):
             exposure = state.exposure(deployment_id, advisory_id)
             groups.setdefault((deployment_id, exposure.package), []).append(exposure)
 
@@ -56,7 +57,7 @@ def best_target(state: State, covering: "Covering", day: int, criticality: int, 
     running = versions.key(package[0], exposures[0].version)
     open_ids = {e.advisory_id for e in exposures}
     best_key, best_version = None, None
-    for release in state.releases_newer(package, running):
+    for release in state.targets_newer(package, running):
         parsed, text = release.version, release.text
         inside = covering.advisories(package, parsed)
         closed = [e for e in exposures if e.advisory_id not in inside]

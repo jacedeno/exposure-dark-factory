@@ -64,15 +64,15 @@ def signature(content) -> str:
 class Command:
     """A state-changing endpoint: who may call it, how its path ids and body are checked, and
     what it does once the request has passed every check up to the state."""
-    allowed: str
+    allowed: str | tuple[str, ...]
     validate: Callable[[dict], dict]
-    run: Callable[["Service", State, list[str], dict], tuple[int, dict, dict | None]]
+    run: Callable[[State, str, list[str], dict], tuple[int, dict | None, dict]]
     path_check: Callable[[State, list[str]], None] | None = None
 
 
 # ---- state checks and operations of each command -------------------------------------------
 
-def _release(_service, state: State, _ids, body):
+def _release(state: State, _caller, _ids, body):
     in_ecosystem = requests.ecosystem(body)
     if state.release((in_ecosystem, body["package"]),
                      versions.key(in_ecosystem, body["version"])) is not None:
@@ -83,7 +83,7 @@ def _release(_service, state: State, _ids, body):
     return 201, {"release": {k: op[k] for k in ("ecosystem", "package", "version", "day")}}, op
 
 
-def _advisory(_service, state: State, _ids, body):
+def _advisory(state: State, _caller, _ids, body):
     if body["advisory_id"] in state.advisories:
         raise conflict("already_exists", f"advisory {body['advisory_id']} exists")
     op = {"kind": "advisory", "advisory_id": body["advisory_id"],
@@ -94,13 +94,13 @@ def _advisory(_service, state: State, _ids, body):
     return 201, None, op
 
 
-def _exploited(_service, state: State, ids, body):
+def _exploited(state: State, _caller, ids, body):
     if state.advisories[ids[0]].exploited_day is not None:
         raise conflict("already_exploited", f"advisory {ids[0]} is already exploited")
     return 200, None, {"kind": "exploited", "advisory_id": ids[0], "day": body["day"]}
 
 
-def _scan(_service, state: State, ids, body):
+def _scan(state: State, _caller, ids, body):
     packages = []
     for one in body["packages"]:
         in_ecosystem = requests.ecosystem(one)
@@ -113,13 +113,13 @@ def _scan(_service, state: State, ids, body):
                        "day": body["day"]}
 
 
-def _change(_service, _state, ids, body):
+def _change(_state, _caller, ids, body):
     op = {"kind": "change", "deployment_id": ids[0], "day": body["day"],
           **{k: body[k] for k in ("criticality", "windows") if k in body}}
     return 200, None, op
 
 
-def _token(_service, state: State, _ids, body):
+def _token(state: State, _caller, _ids, body):
     if "team_id" in body:
         if body["team_id"] not in state.teams:
             raise not_found(f"team {body['team_id']} is unknown")
@@ -132,12 +132,34 @@ def _token(_service, state: State, _ids, body):
     return 200, {"token": {**named, "day": body["day"]}}, op
 
 
-def _plan(_service, state: State, _ids, body):
+def _plan(state: State, _caller, _ids, body):
     if body["day"] in state.plans:
         raise conflict("already_planned", f"day {body['day']} already has a plan")
     upgrades = planner.make_plan(state, body["day"], body["slots"])
     op = {"kind": "plan", "day": body["day"], "slots": body["slots"], "upgrades": upgrades}
     return 201, {"plan": {"day": body["day"], "slots": body["slots"], "upgrades": upgrades}}, op
+
+
+def _yank(state: State, _caller, _ids, body):
+    package = (requests.ecosystem(body), body["package"])
+    release = state.release(package, versions.key(package[0], body["version"]))
+    if release is None:
+        raise conflict("unknown_release", f"{package[0]} {package[1]} {body['version']} "
+                                          "has not been released")
+    if release.yanked:
+        raise conflict("already_yanked", f"{package[0]} {package[1]} {release.text} "
+                                         "is already yanked")
+    op = {"kind": "yank", "ecosystem": package[0], "package": package[1],
+          "version": release.text, "day": body["day"]}
+    return 200, {"yank": {k: op[k] for k in ("ecosystem", "package", "version", "day")}}, op
+
+
+def _freeze(state: State, caller, _ids, body):
+    deployment = state.deployments.get(body["deployment_id"])
+    if deployment is None or (caller != OPS and team_caller(deployment.team_id) != caller):
+        raise not_found(f"deployment {body['deployment_id']} is unknown")
+    op = {"kind": "freeze", **{k: body[k] for k in ("deployment_id", "from", "until", "day")}}
+    return 201, {"freeze": {k: op[k] for k in ("deployment_id", "from", "until", "day")}}, op
 
 
 def _known_deployment(state: State, ids):
@@ -161,6 +183,8 @@ COMMANDS = {
                                               _known_deployment),
     ("tokens",): Command(OPS, requests.token_body, _token),
     ("plans",): Command(OPS, requests.plan_body, _plan),
+    ("yanks",): Command(FEED, requests.yank_body, _yank),
+    ("freezes",): Command((TEAM, OPS), requests.freeze_body, _freeze),
 }
 
 READS = {
@@ -262,7 +286,7 @@ class Service:
             if body["day"] < state.highest_day:
                 raise conflict("stale_time", f"day {body['day']} is before day "
                                              f"{state.highest_day}")
-            status, answer, op = command.run(self, state, ids, body)
+            status, answer, op = command.run(state, caller, ids, body)
             state.apply(op)
             text = dumps(answer if answer is not None else self._answer(state, op))
         except ApiError as error:

@@ -120,6 +120,7 @@ class State:  # pylint: disable=too-many-instance-attributes
         self.advisories_of: dict[Package, list[str]] = {}
         self.exposures: dict[str, dict[str, Exposure]] = {d: {} for d in self.deployments}
         self.plans: dict[int, dict] = {}
+        self.freezes: dict[str, list[tuple[int, int]]] = {}       # deployment -> (from, until)
         self.highest_day = 0
         self.completed: dict[tuple[str, str], Completed] = {}
         self._order: list[tuple[str, str]] | None = None
@@ -135,11 +136,17 @@ class State:  # pylint: disable=too-many-instance-attributes
         """The release of `package` that is the same version as `version`, if any."""
         return self.release_of.get((package, version))
 
-    def releases_newer(self, package: Package, version: rules.Version) -> list[Release]:
-        """Released versions of `package` newer than `version`, oldest first."""
+    def targets_newer(self, package: Package, version: rules.Version) -> list[Release]:
+        """The releases of `package` a plan may upgrade to from `version`: newer than it and
+        not yanked (spec §1 rule 3, stage 2 "Yanked releases"), oldest first."""
         known = self.releases.get(package, [])
-        return [self.release_of[(package, v)]
-                for v in known[bisect.bisect_right(known, version):]]
+        found = (self.release_of[(package, v)]
+                 for v in known[bisect.bisect_right(known, version):])
+        return [release for release in found if not release.yanked]
+
+    def frozen(self, deployment_id: str, day: int) -> bool:
+        """Whether a freeze of the deployment covers `day` (D-35)."""
+        return any(start <= day <= until for start, until in self.freezes.get(deployment_id, ()))
 
     def exposure_order(self) -> list[tuple[str, str]]:
         """Every open exposure's (deployment_id, advisory_id), in list order (spec §9)."""
@@ -223,6 +230,13 @@ class State:  # pylint: disable=too-many-instance-attributes
         self.token_of[caller] = token
         self.caller_of[token] = caller
         self.used_tokens.add(token)
+
+    def _op_yank(self, op: dict) -> None:
+        package = (op["ecosystem"], op["package"])
+        self.release_of[(package, versions.key(package[0], op["version"]))].yanked = True
+
+    def _op_freeze(self, op: dict) -> None:
+        self.freezes.setdefault(op["deployment_id"], []).append((op["from"], op["until"]))
 
     def _op_plan(self, op: dict) -> None:
         self.plans[op["day"]] = {"day": op["day"], "slots": op["slots"],

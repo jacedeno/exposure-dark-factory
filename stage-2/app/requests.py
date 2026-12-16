@@ -135,6 +135,25 @@ def token_body(body) -> dict:
     return body
 
 
+def yank_body(body) -> dict:
+    """D-32: the release to yank."""
+    fields(body, {"package", "version", "day"}, {"ecosystem"})
+    _version(body["version"], ecosystem(body))
+    _package(body["package"])
+    integer(body, "day", 0)
+    return body
+
+
+def freeze_body(body) -> dict:
+    """D-34: a deployment frozen from `from` to `until`; `from` is at least `day`."""
+    fields(body, {"deployment_id", "from", "until", "day"})
+    _id(body["deployment_id"], "deployment_id")
+    day = integer(body, "day", 0)
+    start = integer(body, "from", day)
+    integer(body, "until", start)
+    return body
+
+
 def plan_body(body) -> dict:
     fields(body, {"day", "slots"})
     integer(body, "day", 0)
