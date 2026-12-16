@@ -215,6 +215,17 @@ Inspector (`review/stage-2/`):
 - **D-46 Latency.** The page is static (built once) and served within the 1 s limit; it adds no load
   to other endpoints.
 
+### Rulings during the increment
+
+- **D-47 Malformed freeze `deployment_id`.** A `deployment_id` in a freeze body that is not a string
+  matching the id pattern of §3 is `422 validation_failed` at the body step (as `team_id` in
+  `POST /tokens`); a well-formed id that is unknown, or another team's to a team, is `404` at the
+  state step (D-34). Reason: §4 makes a value out of range a validation failure; a malformed id
+  cannot name any deployment. (Engineer's question (a) on delivery 308b8dc6.)
+- **D-48 Changing the ecosystem select.** It re-reads both `/summary` and `/exposures` exactly as
+  `dashboard-open` does, with the token in the input. Reason: one read path keeps summary and rows
+  from the same moment and makes a non-ops token show the error on any read. (Question (b).)
+
 ## 4. Acceptance evidence for the correctness delivery
 
 1. Provided check, isolated mode, stage 2, shows `claimed stage: 2` (inspector, on the delivered
