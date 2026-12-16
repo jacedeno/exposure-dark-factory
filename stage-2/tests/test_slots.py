@@ -36,9 +36,9 @@ class SlotTest(Harness):
     def test_rules_3_and_4_in_slots(self):
         for seed in range(60):
             with self.subTest(seed=seed):
+                self.tearDown()
                 self.setUp()
                 self.random_fleet(random.Random(seed))
-                self.tearDown()
 
     def random_fleet(self, rng: random.Random) -> None:  # pylint: disable=too-many-locals
         packages = [(e, n) for e in VERSIONS for n in ("liba", "libz")]

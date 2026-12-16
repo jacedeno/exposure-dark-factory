@@ -22,8 +22,10 @@ from .errors import ApiError, conflict, fields, invalid, not_found
 from .state import FEED, OPS, SCANNER, Completed, State, team_caller
 from .store import Log, dumps
 
-EXPORT_FORMAT = "exposure-export/1"
-EXPORT_KEY = b"exposure stage-1 export signature key"
+EXPORT_FORMAT = "exposure-export/2"
+EXPORT_KEY = b"exposure stage-2 export signature key"
+STAGE_1_FORMAT = "exposure-export/1"           # what the stage-1 service exports (D-40)
+STAGE_1_KEY = b"exposure stage-1 export signature key"
 EMPTY = {"teams": [], "deployments": [], "feed_token": None, "scanner_token": None,
          "ops_token": None}
 DEFAULT_LIMIT, MOST_LIMIT = 100, 500
@@ -56,8 +58,29 @@ def build_state(base: dict, records: list[dict]) -> State:
     return state
 
 
-def signature(content) -> str:
-    return hmac.new(EXPORT_KEY, canonical(content).encode(), hashlib.sha256).hexdigest()
+def signature(content, key: bytes = EXPORT_KEY) -> str:
+    return hmac.new(key, canonical(content).encode(), hashlib.sha256).hexdigest()
+
+
+def from_stage_1(records: list[dict]) -> list[dict]:
+    """Stage-1 records with every package in `plain` (D-40). The responses they keep are
+    untouched, so a repeat is answered exactly as stage 1 answered it."""
+    return [{**record, "op": None if record["op"] is None else _plain_op(record["op"])}
+            for record in records]
+
+
+def _plain_op(op: dict) -> dict:
+    plain = versions.PLAIN
+    if op["kind"] in ("release", "advisory"):
+        return {**op, "ecosystem": plain}
+    if op["kind"] == "scan":
+        return {**op, "packages": [[plain, package, version]
+                                   for package, version in op["packages"]]}
+    if op["kind"] == "plan":
+        return {**op, "upgrades": [{"deployment_id": u["deployment_id"], "ecosystem": plain,
+                                    "package": u["package"], "version": u["version"]}
+                                   for u in op["upgrades"]]}
+    return op
 
 
 @dataclass
@@ -408,15 +431,21 @@ class Service:
 
     @staticmethod
     def _imported(document) -> tuple[dict, list, State]:
+        """What an export of this service, or of the stage-1 service, restores (D-40)."""
         fields(document, {"format", "content", "signature"})
-        if document["format"] != EXPORT_FORMAT or not isinstance(document["signature"], str) \
+        key = {EXPORT_FORMAT: EXPORT_KEY, STAGE_1_FORMAT: STAGE_1_KEY}.get(document["format"]) \
+            if isinstance(document["format"], str) else None
+        if key is None or not isinstance(document["signature"], str) \
                 or not hmac.compare_digest(document["signature"],
-                                           signature(document["content"])):
+                                           signature(document["content"], key)):
             raise invalid("this is not an export of this service")
         content = document["content"]
         try:
             fields(content, {"base", "records"})
-            state = build_state(content["base"], content["records"])
+            records = content["records"]
+            if document["format"] == STAGE_1_FORMAT:
+                records = from_stage_1(records)
+            state = build_state(content["base"], records)
         except Exception:  # pylint: disable=broad-exception-caught
             raise invalid("the export does not restore a state") from None
-        return content["base"], content["records"], state
+        return content["base"], records, state
