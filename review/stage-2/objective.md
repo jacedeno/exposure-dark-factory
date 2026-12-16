@@ -29,3 +29,9 @@ is not a reference.)
 
 | Delivery (commit) | 101 | 202 | 303 | 404 | 505 | 606 | Mean loss | Mean score | Slowest (s) | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
+| Delivery 1 (308b8dc60e6164f906d4389bf6b99a2e448bd467) | 27,207,079 (49.0) | 18,494,844 (51.1) | 19,241,291 (63.8) | 23,035,235 (64.4) | 36,283,746 (43.5) | 86,928,066 (56.3) | 35,198,376.8 | 54.7 | 0.046 | ACCEPT |
+
+Every quarter played to the end, no WorldError, `audit` passed (log `d1-measure.log`). The losses equal
+the engineer's reported losses seed for seed. No seed is worse than the baseline.
+
+**Last accepted measurement: delivery 1 (308b8dc60e6164f906d4389bf6b99a2e448bd467), mean loss 35,198,376.8, mean score 54.7.**

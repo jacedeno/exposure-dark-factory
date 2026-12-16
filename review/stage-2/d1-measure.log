@@ -1,0 +1,7 @@
+{"seed": 101, "loss": 27207079, "slowest": 0.027, "calls": 5771, "seconds": 30.6, "baseline": 53325461, "score": 49.0}
+{"seed": 202, "loss": 18494844, "slowest": 0.03, "calls": 5544, "seconds": 29.7, "baseline": 37814165, "score": 51.1}
+{"seed": 303, "loss": 19241291, "slowest": 0.027, "calls": 5712, "seconds": 30.7, "baseline": 53085544, "score": 63.8}
+{"seed": 404, "loss": 23035235, "slowest": 0.032, "calls": 5491, "seconds": 29.5, "baseline": 64691534, "score": 64.4}
+{"seed": 505, "loss": 36283746, "slowest": 0.03, "calls": 5871, "seconds": 31.9, "baseline": 64231227, "score": 43.5}
+{"seed": 606, "loss": 86928066, "slowest": 0.046, "calls": 11923, "seconds": 68.6, "baseline": 198845823, "score": 56.3}
+{"mean_score": 54.7, "mean_loss": 35198376.8, "slowest": 0.046}
