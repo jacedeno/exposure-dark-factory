@@ -31,10 +31,44 @@ class SlotTest(Harness):
             "upgrades"]
         # both heron upgrades share one slot; one plain upgrade takes the other
         self.assertEqual([(u["deployment_id"], u["ecosystem"]) for u in upgrades],
-                         [("d1", "heron"), ("d1", "plain"), ("d3", "heron")])
+                         [("d1", "heron"), ("d3", "heron"), ("d1", "plain")])
+
+    def test_a_slot_is_worth_what_it_brings_to_every_deployment(self):
+        self.release("libz", "1.0", ecosystem="crane")
+        self.release("libz", "2.0", ecosystem="crane")
+        self.release("libz", "3.0", ecosystem="crane")
+        self.release("liba", "1.0.0")
+        self.release("liba", "2.0.0")
+        self.scan("d1", [("crane", "libz", "1.0"), ("liba", "1.0.0")])
+        self.scan("d3", [("crane", "libz", "1.0")])
+        self.scan("d2", [("crane", "libz", "2.0")])            # not windowed on day 0
+        # d1 alone (criticality 3) gains more from the plain fix than from either crane fix,
+        # but the crane slot also serves d3 (criticality 1)
+        self.advisory("C", "libz", [{"introduced": None, "fixed": "2.0"}], ecosystem="crane",
+                      severity=40)
+        self.advisory("P", "liba", [{"introduced": None, "fixed": "2.0.0"}], severity=45)
+        upgrades = self.call("POST", "/plans", "ops", {"day": 0, "slots": 1})[1]["plan"][
+            "upgrades"]
+        # the group's version: 2.0 and 3.0 both close C; the newer wins
+        self.assertEqual([(u["deployment_id"], u["package"], u["version"]) for u in upgrades],
+                         [("d1", "libz", "3.0"), ("d3", "libz", "3.0")])
+
+    def test_free_joins_once_every_slot_is_taken(self):
+        for version in ("1.0", "2.0", "3.0"):
+            self.release("libz", version, ecosystem="heron")
+        self.scan("d1", [("heron", "libz", "1.0")])
+        self.scan("d3", [("heron", "libz", "2.0")])
+        self.advisory("A", "libz", [{"introduced": None, "fixed": "2.0"}], ecosystem="heron",
+                      severity=90)
+        self.advisory("B", "libz", [{"introduced": "2.0", "fixed": "3.0"}], ecosystem="heron",
+                      severity=10)
+        upgrades = self.call("POST", "/plans", "ops", {"day": 0, "slots": 1})[1]["plan"][
+            "upgrades"]
+        self.assertEqual([(u["deployment_id"], u["version"]) for u in upgrades],
+                         [("d1", "3.0"), ("d3", "3.0")])
 
     def test_rules_3_and_4_in_slots(self):
-        for seed in range(60):
+        for seed in range(300):
             with self.subTest(seed=seed):
                 self.tearDown()
                 self.setUp()
