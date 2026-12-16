@@ -76,7 +76,7 @@ class Handler(BaseHTTPRequestHandler):
         payload = text.encode() if text is not None else b""
         self.send_response(status)
         if text is not None:
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", getattr(text, "content_type", "application/json"))
         self.send_header("Content-Length", str(len(payload)))
         self.end_headers()
         self.wfile.write(payload)

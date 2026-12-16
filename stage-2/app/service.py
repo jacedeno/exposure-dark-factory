@@ -18,6 +18,7 @@ from dataclasses import dataclass
 from urllib.parse import parse_qs, unquote, urlsplit
 
 from . import planner, requests, rules, versions
+from .dashboard import PAGE
 from .errors import ApiError, conflict, fields, invalid, not_found
 from .state import FEED, OPS, SCANNER, Completed, State, team_caller
 from .store import Log, dumps
@@ -248,6 +249,8 @@ class Service:
         parts = urlsplit(target)
         path = parts.path
         segments = [unquote(s) for s in path.strip("/").split("/")] if path != "/" else []
+        if segments == ["dashboard"] and method == "GET":
+            return 200, PAGE            # static: served without waiting for the state (D-46)
         try:
             with self.lock:
                 return self._route(method, path, segments, parts.query, headers, raw)
@@ -257,6 +260,8 @@ class Service:
     def _route(self, method, path, segments, query, headers, raw):
         if segments == ["health"] and method == "GET":
             return 200, dumps({"status": "ok"})
+        if segments == ["dashboard"]:
+            raise ApiError(405, "method_not_allowed", f"{method} is not allowed on {path}")
         if segments[:1] == ["_test"]:
             return self._test(method, segments[1:], raw)
         command, ids = _match(COMMANDS, segments)
