@@ -31,8 +31,9 @@ still upgraded, to its best option, while a slot is left for it: the plan takes 
 An exposure's weight on each day of the horizon is spec §11's: the exploit flags as they stand,
 and the overdue factor from the exposure's fix-by day. Modelling future exploits from
 `likelihood` made no measurable difference in stage 1, so the model leaves it out. Measured on
-world_2 seeds 101-505: a fixed 7-day horizon (stage 1's) lost about 2% more than this one; a
-3- or 14-day fixed horizon more still; `LATER` of 3 or 7 a little more than 5.
+world_2 (seeds 101-505 at default size, 606 at the largest size): `LATER` of 7 gave the lowest
+mean loss and the best mean score of the values tried (3, 5, 7, 10), and beat stage 1's fixed
+7-day horizon; smaller values suit the default size slightly better, larger ones the largest.
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ from dataclasses import dataclass, field
 from . import rules, versions
 from .state import Advisory, Package, State
 
-LATER = 5                 # days an exposure is taken to stay open after a missed chance
+LATER = 7                 # days an exposure is taken to stay open after a missed chance
 LOOKAHEAD = 14            # days searched for a deployment's next chance
 
 
