@@ -22,7 +22,11 @@ against `world_2.order` on 4 x 14,400 random pairs: 0 differences. Run on 2026-1
 | 606 | 198,845,823 | 0.152 |
 | mean | 78,665,625.7 | |
 
-Machine-readable: `baseline-losses.json`. (The baseline journals and fsyncs every request; its latency
+Machine-readable: `baseline-losses.json`.
+
+Inspector's own extra seeds (never given to anyone for tuning; `make_quarter(seed)` default sizes),
+log `baseline-extra-seeds.log`, machine-readable `baseline-extra-losses.json`; audit passed on each:
+4242: 56,168,971; 5151: 59,257,434; 6060: 48,318,236. (The baseline journals and fsyncs every request; its latency
 is not a reference.)
 
 ## Deliveries
