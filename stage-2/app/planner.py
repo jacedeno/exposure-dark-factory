@@ -1,0 +1,99 @@
+"""The planner: which upgrades a day's plan makes (spec §10).
+
+This is the decision logic behind the quarter's loss (spec §11), kept apart so it can be
+measured and replaced without touching the rest. It reads the state and returns upgrades; it
+changes nothing.
+
+Policy. A candidate is one (deployment, package) on a deployment whose windows include the
+day and which runs that package with an open exposure. For each candidate it looks at every
+released version newer than the running one that closes at least one of those exposures. It
+picks the version with the highest *gain*: the weight that version takes away over the next
+`HORIZON` days, minus the weight of any exposure that version would open. When gains tie, it
+picks the newer version, which future advisories are least likely to cover. Candidates are
+taken by gain, highest first, until the plan has `slots` upgrades. Every candidate with a
+closing version is listed, so the plan falls short of `slots` only when no further upgrade
+would close an open exposure (spec §1, rules 3 and 4).
+
+An exposure's weight on each of the next `HORIZON` days is spec §11's: the exploit flags as
+they stand, and the overdue factor from the exposure's fix-by day. A short horizon measured
+best. It ranks by the weight that hurts now, but still counts an exposure that becomes overdue
+within the week. Modelling future exploits from `likelihood` made no measurable difference, so
+the model leaves it out.
+"""
+from __future__ import annotations
+
+from . import rules
+from .state import Advisory, State
+
+HORIZON = 7               # days of weight an upgrade is credited with
+
+
+def make_plan(state: State, day: int, slots: int) -> list[dict]:
+    """The upgrades of the plan for `day`, at most `slots`, in the order they were chosen."""
+    covering = Covering(state)
+    groups: dict[tuple[str, str], list] = {}
+    for deployment_id, advisory_id in state.exposure_order():
+        if state.deployments[deployment_id].in_window(day):
+            exposure = state.exposure(deployment_id, advisory_id)
+            groups.setdefault((deployment_id, exposure.package), []).append(exposure)
+
+    choices = []
+    for (deployment_id, package), exposures in groups.items():
+        best = best_target(state, covering, day, state.deployments[deployment_id].criticality,
+                           package, exposures)
+        if best is not None:
+            gain, version = best
+            choices.append((-gain, deployment_id, package, version))
+    choices.sort()
+    return [{"deployment_id": deployment_id, "package": package, "version": version}
+            for _, deployment_id, package, version in choices[:slots]]
+
+
+def best_target(state: State, covering: "Covering", day: int, criticality: int,  # pylint: disable=too-many-arguments,too-many-positional-arguments
+                package: str, exposures: list) -> tuple[int, str] | None:
+    """(gain, version) of the best released version that closes at least one of `exposures`
+    (one deployment's open exposures on `package`), or None when no version closes any."""
+    running = rules.parse_version(exposures[0].version)
+    open_ids = {e.advisory_id for e in exposures}
+    best_key, best_version = None, None
+    for parsed, text in state.releases_newer(package, running):
+        inside = covering.advisories(package, parsed)
+        closed = [e for e in exposures if e.advisory_id not in inside]
+        if not closed:
+            continue
+        gain = sum(horizon_weight(state.advisories[e.advisory_id], criticality, e.fix_by, day)
+                   for e in closed)
+        for advisory_id in inside - open_ids:        # exposures this version would open
+            advisory = state.advisories[advisory_id]
+            gain -= horizon_weight(advisory, criticality,
+                                   rules.fix_by(day, advisory.severity), day)
+        key = (gain, parsed)
+        if best_key is None or key > best_key:
+            best_key, best_version = key, text
+    return None if best_key is None else (best_key[0], best_version)
+
+
+def horizon_weight(advisory: Advisory, criticality: int, due: int, day: int) -> int:
+    """The weight an open exposure to `advisory` with fix-by day `due` carries over the days
+    [day, day + HORIZON) (spec §11)."""
+    on_time = min(HORIZON, max(0, due - day + 1))          # days t with t <= due
+    late = HORIZON - on_time
+    exploited = advisory.exploited_day is not None and advisory.exploited_day <= day
+    return (criticality * advisory.severity * (rules.EXPLOITED_FACTOR if exploited else 1)
+            * (on_time + rules.OVERDUE_FACTOR * late))
+
+
+class Covering:
+    """Which of a package's advisories contain a version, computed once per plan."""
+
+    def __init__(self, state: State):
+        self.state = state
+        self._found: dict[tuple[str, rules.Version], frozenset[str]] = {}
+
+    def advisories(self, package: str, version: rules.Version) -> frozenset[str]:
+        found = self._found.get((package, version))
+        if found is None:
+            found = frozenset(a for a in self.state.advisories_of.get(package, ())
+                              if self.state.advisories[a].contains(version))
+            self._found[(package, version)] = found
+        return found
