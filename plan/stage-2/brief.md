@@ -283,3 +283,39 @@ Check command (one run at a time on the machine; announce start and end in the r
   `exposure-eng-*`; inspector: ports 18090-18099, names `exposure-insp-*`, `exposure-baseline-2`.
   Remove them when done; nothing left running at the final report.
 - One check run (harness or simulator measurement) at a time; announce start and end in the room.
+
+## 8. WO-7: planner objective (opened after delivery 1 was accepted)
+
+- **D-49 Freeze after objective work.** Delivery 1 (`308b8dc60e6164f906d4389bf6b99a2e448bd467`) was
+  accepted on correctness (verdict `7cd38274407314b63d80b32ac643115825029e89`, no findings, mean
+  score 54.7). `stage-2/` is not frozen yet: WO-7 improves the planner inside it. One objective round
+  is opened. The folder freezes at the WO-7 commit if it is accepted, else at `308b8dc6` (the tree is
+  then restored by the engineer with a new commit that reverts WO-7, never by rewriting history).
+
+Last accepted measurement (delivery 1): 101=27,207,079; 202=18,494,844; 303=19,241,291;
+404=23,035,235; 505=36,283,746; 606=86,928,066; mean loss 35,198,376.8, mean score 54.7.
+Baseline-2: 101=53,325,461; 202=37,814,165; 303=53,085,544; 404=64,691,534; 505=64,231,227;
+606=198,845,823.
+
+**Goal:** a lower mean loss than delivery 1 on the six fixed seeds, every rule kept.
+
+**Hard constraints** (any breach is a rejection, whatever the loss):
+- rules 3 and 4 counted in slots (D-37, D-38), freezes (D-35), yanks (D-33): only windowed, unfrozen
+  deployments, only packages they run, only released, non-yanked, strictly newer versions, at most
+  one upgrade per (deployment, ecosystem, package), at most `slots` slots, and while the plan takes
+  fewer than `slots` slots no further allowed upgrade closes an open exposure;
+- every other answer unchanged: the change is confined to the planner (`stage-2/app/planner.py`) and
+  what it needs to read; no change to records, exposures, summary, idempotency, persistence,
+  import/export, dashboard;
+- the plan is deterministic for a given state and replays from the log;
+- slowest request under 0.5 s on seed 606 at full volume, no `WorldError`, audit passes, provided
+  check still `claimed stage: 2`, unit tests pass;
+- no seed worse than baseline-2; mean loss lower than delivery 1.
+
+**Direction** (the engineer chooses and measures; not requirements): value a non-plain slot as a
+group (ecosystem, package, target version) and sum the weight it removes across every windowed,
+unfrozen deployment that runs the package; choose the group's version that removes the most weight
+(newest among equals); fill free joins to existing slots; compare a group's gain with plain
+upgrades' gains per slot. Use only what the service has been told; tune on the six seeds plus seeds of
+your own, never on provided check data. Report losses on the six seeds plus at least three seeds
+nobody tuned on.
