@@ -1,0 +1,8 @@
+DELIVERY
+{"seed": 4242, "loss": 47611470, "slowest": 0.026, "calls": 5083, "seconds": 25.9}
+{"seed": 5151, "loss": 29201549, "slowest": 0.028, "calls": 5031, "seconds": 25.3}
+{"seed": 6060, "loss": 27351441, "slowest": 0.031, "calls": 5043, "seconds": 26.2}
+BASELINE
+{"seed": 4242, "loss": 81839257, "slowest": 0.072, "calls": 5175, "seconds": 211.8}
+{"seed": 5151, "loss": 51909283, "slowest": 0.073, "calls": 5173, "seconds": 216.4}
+{"seed": 6060, "loss": 71079701, "slowest": 0.07, "calls": 5225, "seconds": 215.3}

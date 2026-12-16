@@ -1,0 +1,416 @@
+PASS P-HEALTH GET /health 200
+PASS P-HEALTH health body status ok (D-18)
+PASS P-AUTH no Authorization -> 401
+PASS P-AUTH unknown token -> 401
+PASS P-AUTH non-Bearer scheme -> 401
+PASS P-AUTH scanner POST /releases -> 403
+PASS P-AUTH ops POST /releases -> 403
+PASS P-AUTH t1 POST /releases -> 403
+PASS P-AUTH t2 POST /releases -> 403
+PASS P-AUTH scanner POST /advisories -> 403
+PASS P-AUTH ops POST /advisories -> 403
+PASS P-AUTH t1 POST /advisories -> 403
+PASS P-AUTH t2 POST /advisories -> 403
+PASS P-AUTH scanner POST exploited -> 403
+PASS P-AUTH ops POST exploited -> 403
+PASS P-AUTH t1 POST exploited -> 403
+PASS P-AUTH t2 POST exploited -> 403
+PASS P-AUTH feed GET advisory -> 403
+PASS P-AUTH scanner GET advisory -> 403
+PASS P-AUTH t1 GET advisory -> 403
+PASS P-AUTH t2 GET advisory -> 403
+PASS P-AUTH feed POST scans -> 403
+PASS P-AUTH ops POST scans -> 403
+PASS P-AUTH t1 POST scans -> 403
+PASS P-AUTH t2 POST scans -> 403
+PASS P-AUTH feed POST changes -> 403
+PASS P-AUTH scanner POST changes -> 403
+PASS P-AUTH t1 POST changes -> 403
+PASS P-AUTH t2 POST changes -> 403
+PASS P-AUTH feed GET deployment -> 403
+PASS P-AUTH scanner GET deployment -> 403
+PASS P-AUTH feed GET exposures -> 403
+PASS P-AUTH scanner GET exposures -> 403
+PASS P-AUTH feed GET summary -> 403
+PASS P-AUTH scanner GET summary -> 403
+PASS P-AUTH t1 GET summary -> 403
+PASS P-AUTH t2 GET summary -> 403
+PASS P-AUTH feed POST tokens -> 403
+PASS P-AUTH scanner POST tokens -> 403
+PASS P-AUTH t1 POST tokens -> 403
+PASS P-AUTH t2 POST tokens -> 403
+PASS P-AUTH feed POST plans -> 403
+PASS P-AUTH scanner POST plans -> 403
+PASS P-AUTH t1 POST plans -> 403
+PASS P-AUTH t2 POST plans -> 403
+PASS P-AUTH feed GET /deployments/unknown -> 403 (before path)
+PASS P-AUTH scanner POST /advisories/unknown/exploited -> 403
+PASS P-AUTH t2 GET other team's deployment -> 404
+PASS P-AUTH t1 GET unknown deployment -> 404
+PASS P-AUTH t1 GET own deployment 200
+PASS P-AUTH ops GET unknown advisory -> 404
+PASS P-AUTH ops POST changes unknown deployment -> 404
+PASS P-AUTH scanner POST scans unknown deployment -> 404
+PASS P-ORDER unknown token + forbidden path + bad body -> 401
+PASS P-ORDER forbidden + unknown path id + bad body -> 403
+PASS P-ORDER unknown path id + bad body + no key -> 404
+PASS P-ORDER reused key + invalid body -> 422 (body before key)
+PASS P-ORDER reused key, different body, stale day -> 409 idempotency_key_reuse (key before stale)
+PASS P-ORDER already released at stale day -> stale_time (stale before state)
+PASS P-ORDER unknown team on POST /tokens at stale day -> stale_time (D-2)
+PASS P-ORDER scan of unreleased version at stale day -> stale_time (D-2)
+PASS P-ORDER valid body, missing Idempotency-Key -> 422
+PASS P-DAY day 5 accepted
+PASS P-DAY equal day accepted (D-11)
+PASS P-DAY lower day -> 409 stale_time
+PASS P-DAY stale request changed nothing (same release then 201)
+PASS P-DAY refusal at day 8
+PASS P-DAY refusal did not raise highest day (day 6 accepted after 409 at 8)
+PASS P-DAY summary day is highest accepted (6)
+PASS P-DAY day -1 -> 422
+PASS P-DAY day '7' -> 422
+PASS P-DAY day 7.0 -> 422
+PASS P-DAY day True -> 422
+PASS P-DAY day None -> 422
+PASS P-DAY missing day -> 422
+PASS P-DAY day has no upper bound (D-5)
+PASS P-VER version '0.0.0' accepted
+PASS P-VER version '1.2.3' accepted
+PASS P-VER version '999999999.999999999.999999999' accepted
+PASS P-VER version '10.0.0' accepted
+PASS P-VER version '01.2.0' -> 422
+PASS P-VER version '1.02.3' -> 422
+PASS P-VER version '1.2.03' -> 422
+PASS P-VER version '1.2' -> 422
+PASS P-VER version '1.2.3.4' -> 422
+PASS P-VER version '1.2.x' -> 422
+PASS P-VER version 'v1.2.3' -> 422
+PASS P-VER version '1.2.3 ' -> 422
+PASS P-VER version ' 1.2.3' -> 422
+PASS P-VER version '1234567890.0.0' -> 422
+PASS P-VER version '' -> 422
+PASS P-VER version '1.2.-1' -> 422
+PASS P-VER version '+1.2.3' -> 422
+PASS P-VER version '1..3' -> 422
+PASS P-VER version '1.2.3-rc1' -> 422
+PASS P-VER version '１.2.3' -> 422
+PASS P-VER version 123 -> 422
+PASS P-VER version None -> 422
+PASS P-VER version [1, 2, 3] -> 422
+PASS P-VER release again -> 409 already_released
+PASS P-VER same version, other package -> 201
+PASS P-VER 1.10.0 is outside [1.9.0,1.10.0)
+PASS P-VER 1.2.0 is outside [1.9.0,1.10.0) (numeric, not text)
+PASS P-VER 1.9.0 (== introduced) is inside
+PASS P-VER plan upgrades 1.9.0 to 1.10.0 (numeric order)
+PASS P-RANGE advisory R1 [(None, '1.3.0')] 201
+PASS P-RANGE advisory R2 [('1.2.0', None)] 201
+PASS P-RANGE advisory R3 [(None, None)] 201
+PASS P-RANGE advisory R4 [('1.0.0', '1.2.0')] 201
+PASS P-RANGE advisory R5 [('1.0.0', '1.1.0'), ('1.2.0', '2.0.0')] 201
+PASS P-RANGE advisory R6 [('1.2.1', '1.3.0')] 201
+PASS P-RANGE inside semantics: null bounds, introduced inclusive, fixed exclusive, any range
+PASS P-RANGE ranges introduced == fixed -> 422
+PASS P-RANGE ranges introduced > fixed -> 422
+PASS P-RANGE ranges no ranges -> 422
+PASS P-RANGE ranges 11 ranges -> 422
+PASS P-RANGE ranges extra range field -> 422
+PASS P-RANGE ranges missing fixed -> 422
+PASS P-RANGE ranges bad version in range -> 422
+PASS P-RANGE ranges range not object -> 422
+PASS P-RANGE ranges ranges not list -> 422
+PASS P-RANGE 10 ranges accepted
+PASS P-NAMES package 'a'(len 1) accepted
+PASS P-NAMES package '0'(len 1) accepted
+PASS P-NAMES package 'lib-z'(len 5) accepted
+PASS P-NAMES package 'aaaaaaaaaa'(len 64) accepted
+PASS P-NAMES package 'a-'(len 2) accepted
+PASS P-NAMES package 'Libz' -> 422
+PASS P-NAMES package '-lib' -> 422
+PASS P-NAMES package 'aaaaaaaaaa' -> 422
+PASS P-NAMES package '' -> 422
+PASS P-NAMES package 'lib_z' -> 422
+PASS P-NAMES package 'lib.z' -> 422
+PASS P-NAMES package 'li b' -> 422
+PASS P-NAMES package '5' -> 422
+PASS P-NAMES advisory_id 'A.1:_-x' accepted
+PASS P-NAMES advisory_id 'aaaaaaaaaa' accepted
+PASS P-NAMES advisory_id 'Z' accepted
+PASS P-NAMES advisory_id 'a b' -> 422
+PASS P-NAMES advisory_id 'aaaaaaaaaa' -> 422
+PASS P-NAMES advisory_id '' -> 422
+PASS P-NAMES advisory_id 'a/b' -> 422
+PASS P-NAMES advisory_id 'é' -> 422
+PASS P-NAMES advisory_id '7' -> 422
+PASS P-BODY unknown top-level field -> 422
+PASS P-BODY unknown nested field (scan entry) -> 422
+PASS P-BODY malformed JSON -> 422
+PASS P-BODY body is a list -> 422
+PASS P-BODY empty body -> 422
+PASS P-BODY null body -> 422
+PASS P-BODY advisory severity=101 -> 422
+PASS P-BODY advisory severity=-1 -> 422
+PASS P-BODY advisory likelihood=1001 -> 422
+PASS P-BODY advisory likelihood=-1 -> 422
+PASS P-BODY advisory severity=50.0 -> 422
+PASS P-BODY advisory severity='50' -> 422
+PASS P-BODY advisory likelihood=True -> 422
+PASS P-BODY severity 0, likelihood 0 accepted
+PASS P-BODY severity 100, likelihood 1000 accepted
+PASS P-BODY plan slots -1 -> 422
+PASS P-BODY plan slots 1001 -> 422
+PASS P-BODY plan slots 1.5 -> 422
+PASS P-BODY plan slots '3' -> 422
+PASS P-BODY plan slots None -> 422
+PASS P-BODY plan missing slots -> 422
+PASS P-BODY plan extra field -> 422
+PASS P-BODY change only day -> 422
+PASS P-BODY change criticality 0 -> 422
+PASS P-BODY change criticality 6 -> 422
+PASS P-BODY change windows [] -> 422
+PASS P-BODY change windows [7] -> 422
+PASS P-BODY change windows [1,1] -> 422
+PASS P-BODY change windows [-1] -> 422
+PASS P-BODY change windows not list -> 422
+PASS P-BODY change extra field -> 422
+PASS P-BODY scan packages not list -> 422
+PASS P-BODY scan missing packages -> 422
+PASS P-BODY exploited extra field -> 422
+PASS P-RELADV release 201 echo
+PASS P-RELADV advisory for unreleased package 201 with full record
+PASS P-RELADV advisory id again -> 409 already_exists
+PASS P-RELADV GET advisory returns record
+PASS P-RELADV exploited 200 with exploited_day
+PASS P-RELADV exploited again -> 409 already_exploited
+PASS P-RELADV GET advisory shows exploited_day
+PASS P-RELADV exploited unknown advisory -> 404
+PASS P-SCAN deployment before scan: packages [], last_scan_day null
+PASS P-SCAN scan 200 returns record, packages in package order
+PASS P-SCAN scan unreleased version -> 409 unknown_release
+PASS P-SCAN scan unreleased package -> 409 unknown_release
+PASS P-SCAN refused scan changed nothing
+PASS P-SCAN package listed twice -> 422
+PASS P-SCAN scan replaces everything
+PASS P-SCAN repeat scan updates last_scan_day (D-12)
+PASS P-SCAN empty scan: runs nothing
+PASS P-SCAN change criticality only
+PASS P-SCAN change windows only
+PASS P-SCAN record reflects changes
+PASS P-EXP opens through publication on the advisory's day
+PASS P-EXP version move inside range keeps exposure (D-6)
+PASS P-EXP closes when version leaves range
+PASS P-EXP re-exposure is a new exposure opened on scan day
+PASS P-EXP change does not move fix_by
+PASS P-EXP removing package closes
+PASS P-EXP summary empty fleet
+PASS P-EXP fix_by bands 7/30/90/180 at 90/70/40 boundaries
+PASS P-EXP exploited flag
+PASS P-EXP overdue when highest day > fix_by (20 > 17)
+PASS P-EXP summary counts and risk
+PASS P-EXP risk uses criticality in effect
+PASS P-EXP overdue uses the highest day (stale request does not lower it)
+PASS P-PAGE ordered by deployment_id then advisory_id (string order)
+PASS P-PAGE limit=5 page and has_more
+PASS P-PAGE after continues strictly after
+PASS P-PAGE after last row: empty, has_more false
+PASS P-PAGE after with non-existing ids works (D-8)
+PASS P-PAGE exact-size page has_more false
+PASS P-PAGE one short page has_more true
+PASS P-PAGE deployment_id filter
+PASS P-PAGE team sees only its deployments
+PASS P-PAGE team t1 sees d1, d2
+PASS P-PAGE team filter other team's deployment -> 404
+PASS P-PAGE unknown deployment filter -> 404
+PASS P-PAGE limit '0' -> 422
+PASS P-PAGE limit '501' -> 422
+PASS P-PAGE limit 'abc' -> 422
+PASS P-PAGE limit '1.0' -> 422
+PASS P-PAGE limit '' -> 422
+PASS P-PAGE limit '-1' -> 422
+PASS P-PAGE limit 500 accepted
+PASS P-PAGE limit 1 accepted
+PASS P-PAGE after 'd1' -> 422
+PASS P-PAGE after 'd1/A1/x' -> 422
+PASS P-PAGE after 'd1 /A1' -> 422
+PASS P-PAGE after '/A1' -> 422
+PASS P-PAGE after 'd1/' -> 422
+PASS P-PAGE after '' -> 422
+PASS P-PAGE after 'd1/A 1' -> 422
+PASS P-PAGE unknown query parameter ignored (D-8)
+PASS P-PAGE default limit 100 (18 rows, has_more false)
+PASS P-TOK new feed token 200 {role, day}, no token echoed
+PASS P-TOK old feed token -> 401
+PASS P-TOK new feed token acts as feed
+PASS P-TOK keys kept across new token: replay of first response (§12)
+PASS P-TOK new team token 200 {team_id, day}
+PASS P-TOK old team token -> 401
+PASS P-TOK new team token reads own deployment
+PASS P-TOK new scanner token
+PASS P-TOK token_taken: current ops token
+PASS P-TOK token_taken: current team token
+PASS P-TOK token_taken: retired feed token
+PASS P-TOK token_taken: current feed token
+PASS P-TOK token_taken: retired team token
+PASS P-TOK unknown team -> 404
+PASS P-TOK tokens role ops -> 422
+PASS P-TOK tokens role team -> 422
+PASS P-TOK tokens both role and team_id -> 422
+PASS P-TOK tokens neither -> 422
+PASS P-TOK tokens empty token -> 422
+PASS P-TOK tokens token not string -> 422
+PASS P-TOK tokens extra field -> 422
+PASS P-TOK tokens missing day -> 422
+PASS P-TOK tokens missing token -> 422
+PASS P-TOK ops unaffected
+PASS P-IDEM /releases missing key -> 422
+PASS P-IDEM /releases empty key -> 422
+PASS P-IDEM /releases 201-char key -> 422
+PASS P-IDEM /advisories missing key -> 422
+PASS P-IDEM /advisories empty key -> 422
+PASS P-IDEM /advisories 201-char key -> 422
+PASS P-IDEM /advisories/I1/exploited missing key -> 422
+PASS P-IDEM /advisories/I1/exploited empty key -> 422
+PASS P-IDEM /advisories/I1/exploited 201-char key -> 422
+PASS P-IDEM /deployments/d1/scans missing key -> 422
+PASS P-IDEM /deployments/d1/scans empty key -> 422
+PASS P-IDEM /deployments/d1/scans 201-char key -> 422
+PASS P-IDEM /deployments/d1/changes missing key -> 422
+PASS P-IDEM /deployments/d1/changes empty key -> 422
+PASS P-IDEM /deployments/d1/changes 201-char key -> 422
+PASS P-IDEM /tokens missing key -> 422
+PASS P-IDEM /tokens empty key -> 422
+PASS P-IDEM /tokens 201-char key -> 422
+PASS P-IDEM /plans missing key -> 422
+PASS P-IDEM /plans empty key -> 422
+PASS P-IDEM /plans 201-char key -> 422
+PASS P-IDEM 200-char key accepted
+PASS P-IDEM 1-char key accepted
+PASS P-IDEM plan replay returns first response, not already_planned
+PASS P-IDEM same parsed body, other key order/whitespace -> replay (D-4)
+PASS P-IDEM same key, different body -> 409 idempotency_key_reuse
+PASS P-IDEM same key, different path (valid body) -> 409 idempotency_key_reuse
+PASS P-IDEM key reuse changed nothing
+PASS P-IDEM refusal is replayed even after it would now succeed
+PASS P-IDEM replayed refusal changed nothing
+PASS P-IDEM stale_time refusal recorded and replayed (D-3)
+PASS P-IDEM retry of an earlier request after day moved on -> first response
+PASS P-IDEM invalid body with key K
+PASS P-IDEM 422 not recorded: same key then valid body -> 201
+PASS P-IDEM forbidden with key K2
+PASS P-IDEM 403 not recorded
+PASS P-IDEM unknown path with key K3
+PASS P-IDEM 404 (path) not recorded
+PASS P-IDEM same key by three callers: independent (caller scope)
+PASS P-IDEM same key, body with 9.0 vs 9 -> not a replay
+PASS P-PLAN rules 3/4 hold, slots 10, d2 windowed True
+PASS P-PLAN slots 10: 4 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 3, d2 windowed True
+PASS P-PLAN slots 3: 3 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 2, d2 windowed True
+PASS P-PLAN slots 2: 2 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 10, d2 windowed False
+PASS P-PLAN slots 10: 3 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 1, d2 windowed False
+PASS P-PLAN slots 1: 1 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN plan changes nothing a deployment runs
+PASS P-PLAN plan leaves exposures open
+PASS P-PLAN second plan same day -> 409 already_planned
+PASS P-PLAN plan for stale day -> 409 stale_time
+PASS P-PLAN slots 0 -> empty plan
+PASS P-PLAN no released closer: rules hold (may use spare slots, never older/unreleased)
+PASS P-PLAN closer released next day -> planned
+PASS P-RULES seed 11 day 9: same state (export/import) gives the same plan
+PASS P-RULES seed 11 day 20: same state (export/import) gives the same plan
+PASS P-RULES seed 11: rules 3 and 4 on 28 plans
+PASS P-RULES seed 11: exposures equal the probe's model every day
+PASS P-RULES seed 22 day 9: same state (export/import) gives the same plan
+PASS P-RULES seed 22 day 20: same state (export/import) gives the same plan
+PASS P-RULES seed 22: rules 3 and 4 on 28 plans
+PASS P-RULES seed 22: exposures equal the probe's model every day
+PASS P-RULES seed 33 day 9: same state (export/import) gives the same plan
+PASS P-RULES seed 33 day 20: same state (export/import) gives the same plan
+PASS P-RULES seed 33: rules 3 and 4 on 28 plans
+PASS P-RULES seed 33: exposures equal the probe's model every day
+PASS P-RESET reset extra field -> 422
+PASS P-RESET reset missing ops_token -> 422
+PASS P-RESET reset duplicate team token -> 422
+PASS P-RESET reset role tokens equal -> 422
+PASS P-RESET reset empty token -> 422
+PASS P-RESET reset duplicate team id -> 422
+PASS P-RESET reset duplicate deployment id -> 422
+PASS P-RESET reset unknown team -> 422
+PASS P-RESET reset criticality 0 -> 422
+PASS P-RESET reset criticality 6 -> 422
+PASS P-RESET reset windows empty -> 422
+PASS P-RESET reset windows duplicate -> 422
+PASS P-RESET reset windows 7 -> 422
+PASS P-RESET reset deployment extra field -> 422
+PASS P-RESET reset team extra field -> 422
+PASS P-RESET reset bad id -> 422
+PASS P-RESET reset teams not list -> 422
+PASS P-RESET reset malformed -> 422
+PASS P-RESET invalid resets changed nothing
+PASS P-RESET reset with empty lists -> 204
+PASS P-RESET old tokens gone after reset
+PASS P-RESET reset clears advisories
+PASS P-RESET reset sets day 0, nothing open
+PASS P-RESET reset clears releases and stale day
+PASS P-XFER export 200 JSON
+PASS P-XFER import 204
+PASS P-XFER after import: summary same as before
+PASS P-XFER after import: exposures same as before
+PASS P-XFER after import: d1 same as before
+PASS P-XFER after import: d2 same as before
+PASS P-XFER after import: d3 same as before
+PASS P-XFER after import: A9 same as before
+PASS P-XFER after import: A2 same as before
+PASS P-XFER after import: A10 same as before
+PASS P-XFER after import: B1 same as before
+PASS P-XFER after import: NF same as before
+PASS P-XFER after import: key dur-1 replays first answer
+PASS P-XFER after import: key dur-2 replays first answer
+PASS P-XFER after import: key dur-3 replays first answer
+PASS P-XFER after import: key dur-4 replays first answer
+PASS P-XFER after import: key dur-5 replays first answer
+PASS P-XFER after import: highest day kept (stale_time)
+PASS P-XFER after import: retired team token still 401
+PASS P-XFER after import: new team token still works
+PASS P-XFER after import: plan of day 10 still exists
+PASS P-XFER tampered export (one integer changed) -> 422
+PASS P-XFER import empty object -> 422
+PASS P-XFER import list -> 422
+PASS P-XFER import string -> 422
+PASS P-XFER import foreign -> 422
+PASS P-XFER import malformed -> 422
+PASS P-XFER failed imports changed nothing
+PASS P-CONC 150 requests, 50 in flight: all answered (slowest 0.083 s < 1 s)
+PASS P-CONC after concurrent scans exposures match running version
+PASS P-ROUTE D-19 unknown deployment_id + bad limit -> 404 first
+PASS P-ROUTE D-19 malformed deployment_id -> 404
+PASS P-ROUTE D-19 other team's deployment_id + bad after -> 404
+PASS P-ROUTE D-19 known deployment_id + bad limit -> 422
+PASS P-ROUTE D-20 unknown path -> 404
+PASS P-ROUTE D-20 GET on POST-only path -> 405
+PASS P-ROUTE D-20 POST on GET-only path -> 405
+PASS P-DUR healthy after hard kill within 60 s (0.4 s)
+PASS P-DUR after kill: summary same as before
+PASS P-DUR after kill: exposures same as before
+PASS P-DUR after kill: d1 same as before
+PASS P-DUR after kill: d2 same as before
+PASS P-DUR after kill: d3 same as before
+PASS P-DUR after kill: A9 same as before
+PASS P-DUR after kill: A2 same as before
+PASS P-DUR after kill: A10 same as before
+PASS P-DUR after kill: B1 same as before
+PASS P-DUR after kill: NF same as before
+PASS P-DUR after kill: key dur-1 replays first answer
+PASS P-DUR after kill: key dur-2 replays first answer
+PASS P-DUR after kill: key dur-3 replays first answer
+PASS P-DUR after kill: key dur-4 replays first answer
+PASS P-DUR after kill: key dur-5 replays first answer
+PASS P-DUR after kill: highest day kept (stale_time)
+PASS P-DUR after kill: retired team token still 401
+PASS P-DUR after kill: new team token still works
+PASS P-DUR after kill: plan of day 10 still exists
+
+414/414 checks passed

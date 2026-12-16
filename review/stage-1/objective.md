@@ -26,3 +26,9 @@ Machine-readable: `baseline-losses.json`.
 | Delivery (commit) | 101 | 202 | 303 | 404 | 505 | 606 | Mean loss | Mean score | Slowest (s) | Verdict |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Delivery 1 (3a428302eea22f9ad4f44d843295059fbda272b8) | 60,511,049 | 87,380,700 | 62,589,056 | 49,949,738 | 91,988,228 | 300,932,012 | 108,891,797.2 | 0.0 (all seeds = baseline) | 0.043 | ACCEPT |
+| Delivery 2 (9c7d37c6890c016336d9724c5f85c0853ef2aa8f) | 33,471,276 (44.7) | 40,108,455 (54.1) | 27,923,151 (55.4) | 28,276,544 (43.4) | 45,852,303 (50.2) | 115,628,230 (61.6) | 48,543,326.5 | 51.6 | 0.033 | ACCEPT |
+
+Delivery 2 on the inspector's own seeds (not tuned on; baseline is the inspector's §14 build):
+4242: 47,611,470 vs 81,839,257 (41.8); 5151: 29,201,549 vs 51,909,283 (43.7); 6060: 27,351,441 vs 71,079,701 (61.5). Log `d2-extra-seeds.log`.
+
+**Last accepted measurement: delivery 2 (9c7d37c6890c016336d9724c5f85c0853ef2aa8f), mean loss 48,543,326.5, mean score 51.6.**

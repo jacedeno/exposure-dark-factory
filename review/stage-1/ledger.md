@@ -62,9 +62,9 @@ latest evidence pointer.
 
 | # | Requirement | How checked | Evidence |
 |---|---|---|---|
-| R-49 | Rules 3 and 4 on every plan, for any planner (D-15, WO-6 hard constraints) | P-PLAN (policy-agnostic, hand-built world), P-RULES (3 randomised 28-day quarters, every plan checked against the probe's own model); SIM rule checks every day | |
-| R-50 | Plan deterministic for a given state and survives replay (WO-6) | P-RULES (export → plan → import → plan again: identical), P-DUR (plan replays after `docker kill`) | |
-| R-51 | Every other answer unchanged; change confined to `stage-1/app/planner.py` and what it reads (WO-6) | READ (`git diff <last accepted>..<delivery> --stat`), all probes except P-PLAN14, SIM audit | |
-| R-52 | No seed worse than baseline; mean loss lower than the last accepted delivery; slowest < 0.5 s on 606 (WO-6) | SIM via `measure.py`, recorded in `objective.md` | |
-| R-53 | Planner uses only what the service was told: no seeds, simulator internals, sample-check data (WO-6) | READ | |
-| R-54 | Clean tree at delivery: no uncommitted changes in `stage-1/` of the shared repo (D-22) | READ (`git status --short stage-1`) at delivery time | |
+| R-49 | Rules 3 and 4 on every plan, for any planner (D-15, WO-6 hard constraints) | P-PLAN (policy-agnostic, hand-built world), P-RULES (3 randomised 28-day quarters, every plan checked against the probe's own model); SIM rule checks every day | D2 met: verdict-9c7d37c6.md |
+| R-50 | Plan deterministic for a given state and survives replay (WO-6) | P-RULES (export → plan → import → plan again: identical), P-DUR (plan replays after `docker kill`) | D2 met: verdict-9c7d37c6.md |
+| R-51 | Every other answer unchanged; change confined to `stage-1/app/planner.py` and what it reads (WO-6) | READ (`git diff <last accepted>..<delivery> --stat`), all probes except P-PLAN14, SIM audit | D2 met: verdict-9c7d37c6.md |
+| R-52 | No seed worse than baseline; mean loss lower than the last accepted delivery; slowest < 0.5 s on 606 (WO-6) | SIM via `measure.py`, recorded in `objective.md` | D2 met: verdict-9c7d37c6.md |
+| R-53 | Planner uses only what the service was told: no seeds, simulator internals, sample-check data (WO-6) | READ | D2 met: verdict-9c7d37c6.md |
+| R-54 | Clean tree at delivery: no uncommitted changes in `stage-1/` of the shared repo (D-22) | READ (`git status --short stage-1`) at delivery time | D2 met: verdict-9c7d37c6.md |
