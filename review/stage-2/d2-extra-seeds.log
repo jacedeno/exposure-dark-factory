@@ -1,0 +1,4 @@
+{"seed": 4242, "loss": 28058383, "slowest": 0.034, "calls": 5968, "seconds": 33.0, "baseline": 56168971, "score": 50.0}
+{"seed": 5151, "loss": 22326410, "slowest": 0.028, "calls": 5564, "seconds": 29.7, "baseline": 59257434, "score": 62.3}
+{"seed": 6060, "loss": 17521431, "slowest": 0.034, "calls": 6051, "seconds": 32.1, "baseline": 48318236, "score": 63.7}
+{"mean_score": 58.7, "mean_loss": 22635408.0, "slowest": 0.034}

@@ -128,9 +128,9 @@ replaced by R-38/R-39), S1-40 (now R-36), S1-43 (now R-02), S1-45 (now R-03), S1
 
 | # | Requirement | How checked | Evidence |
 |---|---|---|---|
-| R-46 | Hard constraint 1: rules 3/4 in slots, freezes, yanks on every plan, incl. slot groups mixing windowed/unwindowed and frozen/unfrozen members, yanked targets under any spelling, no downgrade joins, rule 4 with free joins | Q-SLOT, Q-GROUP (hand-built groups), Q-RULES, Q-RULESG (3 group-heavy randomised quarters, 30 deployments, 1-4 slots), all against the probe's own model; SIM `cost`/rule checks every day | open |
-| R-47 | Hard constraint 2: every other answer unchanged; diff confined to `stage-2/app/planner.py` (and what it must read) | READ (`git diff 308b8dc6..<delivery> --stat`); full probe set and dashboard check re-run | open |
-| R-48 | Hard constraint 3: plans deterministic for a given state and replayed from the log | Q-GROUP and Q-RULESG (export → plan → import → plan identical), P-RULES, Q-DUR/P-DUR (plan replay after hard kill) | open |
-| R-49 | Hard constraint 4: slowest < 0.5 s on 606, no WorldError, audit passes, harness `claimed stage: 2`, unit tests pass | SIM, HARNESS, READ (unittest in a clean clone) | open |
-| R-50 | Hard constraint 5: no seed worse than baseline-2; mean loss lower than delivery 1 (35,198,376.8); plus the engineer's ≥ 3 untuned seeds reported, and the inspector's own extra seeds | SIM via `measure.py`, `objective.md` | open |
-| R-51 | Planner uses only what the service was told; not tuned on provided check data or shaped around seeds (brief §6) | READ | open |
+| R-46 | Hard constraint 1: rules 3/4 in slots, freezes, yanks on every plan, incl. slot groups mixing windowed/unwindowed and frozen/unfrozen members, yanked targets under any spelling, no downgrade joins, rule 4 with free joins | Q-SLOT, Q-GROUP (hand-built groups), Q-RULES, Q-RULESG (3 group-heavy randomised quarters, 30 deployments, 1-4 slots), all against the probe's own model; SIM `cost`/rule checks every day | D2 met: verdict-dc78c437.md |
+| R-47 | Hard constraint 2: every other answer unchanged; diff confined to `stage-2/app/planner.py` (and what it must read) | READ (`git diff 308b8dc6..<delivery> --stat`); full probe set and dashboard check re-run | D2 met: verdict-dc78c437.md |
+| R-48 | Hard constraint 3: plans deterministic for a given state and replayed from the log | Q-GROUP and Q-RULESG (export → plan → import → plan identical), P-RULES, Q-DUR/P-DUR (plan replay after hard kill) | D2 met: verdict-dc78c437.md |
+| R-49 | Hard constraint 4: slowest < 0.5 s on 606, no WorldError, audit passes, harness `claimed stage: 2`, unit tests pass | SIM, HARNESS, READ (unittest in a clean clone) | D2 met: verdict-dc78c437.md |
+| R-50 | Hard constraint 5: no seed worse than baseline-2; mean loss lower than delivery 1 (35,198,376.8); plus the engineer's ≥ 3 untuned seeds reported, and the inspector's own extra seeds | SIM via `measure.py`, `objective.md` | D2 met: verdict-dc78c437.md |
+| R-51 | Planner uses only what the service was told; not tuned on provided check data or shaped around seeds (brief §6) | READ | D2 met: verdict-dc78c437.md |

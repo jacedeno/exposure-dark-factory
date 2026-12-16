@@ -38,4 +38,15 @@ is not a reference.)
 Every quarter played to the end, no WorldError, `audit` passed (log `d1-measure.log`). The losses equal
 the engineer's reported losses seed for seed. No seed is worse than the baseline.
 
-**Last accepted measurement: delivery 1 (308b8dc60e6164f906d4389bf6b99a2e448bd467), mean loss 35,198,376.8, mean score 54.7.**
+Delivery 1 on the inspector's extra seeds (measured by the engineer, same seeds): 4242 34,311,952; 5151 26,179,357; 6060 21,978,176.
+
+| Delivery (commit) | 101 | 202 | 303 | 404 | 505 | 606 | Mean loss | Mean score | Slowest (s) | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Delivery 2, WO-7 (dc78c437cb97633d29477d9bdbffd661ce9a99f4) | 22,434,623 (57.9) | 15,611,459 (58.7) | 16,285,977 (69.3) | 19,618,983 (69.7) | 28,076,604 (56.3) | 73,271,270 (63.2) | 29,216,486.0 | 62.5 | 0.038 | ACCEPT |
+
+Every quarter played to the end, no WorldError, audit passed (`d2-measure.log`); losses equal the engineer's
+report seed for seed. Mean loss 17.0 % below delivery 1; every seed better than delivery 1 and than baseline-2.
+Inspector's extra seeds (untuned, `d2-extra-seeds.log`): 4242 28,058,383 (50.0); 5151 22,326,410 (62.3);
+6060 17,521,431 (63.7); mean score 58.7; each better than delivery 1 on the same seed.
+
+**Last accepted measurement: delivery 2 (dc78c437cb97633d29477d9bdbffd661ce9a99f4), mean loss 29,216,486.0, mean score 62.5.**
