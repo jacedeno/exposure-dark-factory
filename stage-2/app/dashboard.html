@@ -53,6 +53,13 @@
     .buttons button { flex: 1; }
     .summary { grid-template-columns: repeat(2, 1fr); }
     .summary dd { font-size: 18px; }
+    table { min-width: 0; }
+    thead { display: none; }
+    tbody tr { display: block; padding: 6px 0; border-bottom: 1px solid var(--line); }
+    tbody td { display: flex; gap: 8px; border: 0; padding: 3px 2px; }
+    tbody td::before { content: attr(data-label); flex: 0 0 6.5em; color: var(--muted);
+                       font-weight: 400;
+                       font-size: 13px; }
   }
 </style>
 </head>
@@ -160,15 +167,16 @@
       var id = "exposure-" + e.deployment_id + "/" + e.advisory_id;
       var state = e.exploited ? "exploited" : (e.overdue ? "overdue" : "open");
       var row = el("tr", { "data-testid": id });
-      row.appendChild(el("td", {}, e.deployment_id));
-      row.appendChild(el("td", {}, e.advisory_id));
-      row.appendChild(el("td", { "data-testid": id + "-package" },
+      row.appendChild(el("td", { "data-label": "Deployment" }, e.deployment_id));
+      row.appendChild(el("td", { "data-label": "Advisory" }, e.advisory_id));
+      row.appendChild(el("td", { "data-testid": id + "-package", "data-label": "Package" },
                          e.ecosystem + " " + e.package));
-      row.appendChild(el("td", { "data-testid": id + "-version" }, e.version));
-      row.appendChild(el("td", { "data-testid": id + "-due", "class": "num" },
-                         integer(e.fix_by)));
-      row.appendChild(el("td", { "data-testid": id + "-state", "class": "state-" + state },
-                         state));
+      row.appendChild(el("td", { "data-testid": id + "-version", "data-label": "Version" },
+                         e.version));
+      row.appendChild(el("td", { "data-testid": id + "-due", "data-label": "Fix by",
+                                 "class": "num" }, integer(e.fix_by)));
+      row.appendChild(el("td", { "data-testid": id + "-state", "data-label": "State",
+                                 "class": "state-" + state }, state));
       rows.appendChild(row);
     });
     table.appendChild(rows);
