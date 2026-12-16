@@ -731,17 +731,21 @@ def _next(eco, last, rng):
     return f"{a}.{b}-{rng.randint(1, 2)}", (a, b + 1)
 
 
-def q_rules(svc):
-    for seed in (5, 6, 7):
+DEFAULT_PKGS = [("plain", "pk0"), ("wren", "pk0"), ("heron", "pk1"), ("crane", "pk1"), ("wren", "pk2"), ("heron", "pk2"), ("crane", "pk3")]
+
+
+def q_rules(svc, seeds=(5, 6, 7), n_deps=14, pkgs0=DEFAULT_PKGS, win=(1, 2, 7), slot_choices=(0, 1, 2, 3, 5, 8, 40),
+            p_yank=0.3, p_freeze=0.4, n_freeze=1, same_state_days=()):
+    for seed in seeds:
         rng = random.Random(seed)
         deps = {f"dep-{i:02}": {"team_id": f"team{i % 3}", "criticality": rng.randint(1, 5),
-                                "windows": sorted(rng.sample(range(7), rng.choice((1, 2, 7))))} for i in range(14)}
+                                "windows": sorted(rng.sample(range(7), rng.choice(win)))} for i in range(n_deps)}
         teams = [f"team{i}" for i in range(3)]
         reset = {"teams": [{"team_id": t, "token": f"rt2-{seed}-{t}"} for t in teams],
                  "deployments": [{"deployment_id": d, **x} for d, x in deps.items()],
                  "feed_token": FEED, "scanner_token": SCAN, "ops_token": OPS}
         svc.reset(reset)
-        pkgs = [("plain", "pk0"), ("wren", "pk0"), ("heron", "pk1"), ("crane", "pk1"), ("wren", "pk2"), ("heron", "pk2"), ("crane", "pk3")]
+        pkgs = list(pkgs0)
         releases, cursor = {}, {}
         for p in pkgs:
             cursor[p] = (1, 0)
@@ -784,7 +788,7 @@ def q_rules(svc):
                 if s != 201:
                     violations.append(f"advisory {aid} {p} [{intro},{fixed}): {s} {js}")
                     del advisories[aid]
-            if day and rng.random() < 0.3:
+            if day and rng.random() < p_yank:
                 p = pkgs[rng.randrange(len(pkgs))]
                 cands = [r for r in releases[p][-3:] if not any(same(p[0], r, y) for y in yanked.get(p, ()))]
                 if cands:
@@ -794,7 +798,7 @@ def q_rules(svc):
                         yanked.setdefault(p, []).append(v)
                     else:
                         violations.append(f"yank {p} {v}: {s} {js}")
-            if rng.random() < 0.4:
+            for _ in range(n_freeze if rng.random() < p_freeze else 0):
                 d = rng.choice(list(deps))
                 start = day + rng.randint(0, 3)
                 until = start + rng.randint(0, 4)
@@ -806,7 +810,7 @@ def q_rules(svc):
                     violations.append(f"freeze {d}: {s} {js}")
             if rng.random() < 0.15:
                 d = rng.choice(list(deps))
-                windows[d] = sorted(rng.sample(range(7), rng.choice((1, 2, 7))))
+                windows[d] = sorted(rng.sample(range(7), rng.choice(win)))
                 svc.post(f"/deployments/{d}/changes", OPS, {"day": day, "windows": windows[d]})
             changed = set()
             for u in plan_up:
@@ -822,8 +826,14 @@ def q_rules(svc):
                 s, js = scan(svc, d, [(e, n, v) for (e, n), v in sorted(running[d].items())], day)
                 if s != 200:
                     violations.append(f"scan {d}: {s} {js}")
-            slots = rng.choice((0, 1, 2, 3, 5, 8, 40))
+            slots = rng.choice(slot_choices)
+            doc = svc.get("/_test/export")[1] if day in same_state_days else None
             s, js = plan(svc, day, slots)
+            if doc is not None:
+                s2, _ = svc.call("POST", "/_test/import", body=doc)
+                again = plan(svc, day, slots)
+                check(f"seed {seed} day {day}: same state (export/import) gives the same plan", s2 == 204 and again == (s, js),
+                      f"{s2} {again} vs {(s, js)}")
             plans += 1
             if s != 201:
                 violations.append(f"day {day}: plan answered {s} {js}")
@@ -840,6 +850,129 @@ def q_rules(svc):
                                   f"first diff {sorted(set(got) ^ set(want))[:2]}")
         check(f"seed {seed}: rules 3/4 in slots, freezes, yanks on {plans} plans; every request accepted", not violations, "; ".join(violations[:4]))
         check(f"seed {seed}: exposures (with version text as scanned) equal the model every day", not mismatches, "; ".join(mismatches[:3]))
+
+
+# ---- Q-GROUP: slot groups and free joins (WO-7 hard constraint 1) ----------------------------
+
+GROUP_RESET = {
+    "teams": [{"team_id": "t1", "token": T1}, {"team_id": "t2", "token": T2}],
+    "deployments": [{"deployment_id": f"g{i}", "team_id": "t1" if i % 2 else "t2", "criticality": 1 + i % 5,
+                     "windows": [1] if i == 6 else list(range(7))} for i in range(8)],
+    "feed_token": FEED, "scanner_token": SCAN, "ops_token": OPS,
+}
+
+
+def group_world_a(svc, day=7):
+    """heron libz group: spellings of one version, a deployment already past an older closer, a yanked
+    target (3.0, yanked as 3.0.0), an unwindowed deployment (g6) and a frozen one (g7) in the group;
+    plus one plain exposure. Plans are asked on `day` (day % 7 == 0)."""
+    svc.reset(GROUP_RESET)
+    for v in ("1.0", "2.0", "2.5", "3.0", "3.1"):
+        rel(svc, "heron", "libz", v)
+    rel(svc, "plain", "pz", "1.0.0")
+    rel(svc, "plain", "pz", "2.0.0")
+    run = {"g0": "1.0", "g1": "1.0.0", "g2": "0!1", "g3": "2.5", "g4": "3.0", "g5": "1.0", "g6": "1.0", "g7": "1.0"}
+    for d, v in run.items():
+        pk = [("heron", "libz", v)] + ([(None, "pz", "1.0.0")] if d == "g0" else [])
+        scan(svc, d, pk, 0)
+    adv(svc, "HA", "heron", "libz", [(None, "3.0")], 80, 0)
+    adv(svc, "HB", "heron", "libz", [("2.5", "3.1")], 95, 0)
+    svc.post("/advisories/HB/exploited", FEED, {"day": 1})
+    adv(svc, "PA", None, "pz", [(None, "2.0.0")], 10, 1)
+    yank(svc, "heron", "libz", "3.0.0", 2)
+    freeze(svc, "g7", day, day, 2)
+    windows = {d["deployment_id"]: d["windows"] for d in GROUP_RESET["deployments"]}
+    running = {d: {("heron", "libz"): v} for d, v in run.items()}
+    running["g0"][("plain", "pz")] = "1.0.0"
+    releases = {("heron", "libz"): ["1.0", "2.0", "2.5", "3.0", "3.1"], ("plain", "pz"): ["1.0.0", "2.0.0"]}
+    advisories = {"HA": ("heron", "libz", [(None, "3.0")]), "HB": ("heron", "libz", [("2.5", "3.1")]),
+                  "PA": ("plain", "pz", [(None, "2.0.0")])}
+    return windows, {"g7": [(day, day)]}, running, releases, {("heron", "libz"): ["3.0"]}, advisories
+
+
+def group_world_b(svc, with_crane=True):
+    """wren group of six windowed deployments plus (optionally) a one-deployment crane group."""
+    svc.reset(GROUP_RESET)
+    for v in ("1.0.0", "2.0.0", "3.0.0"):
+        rel(svc, "wren", "libw", v)
+    rel(svc, "crane", "libc", "1.0")
+    rel(svc, "crane", "libc", "2.0")
+    for i in range(6):
+        scan(svc, f"g{i}", [("wren", "libw", "1.0.0")] + ([("crane", "libc", "1.0")] if with_crane and i == 0 else []), 0)
+    adv(svc, "WA", "wren", "libw", [(None, "2.0.0")], 50, 0)
+    if with_crane:
+        adv(svc, "CA", "crane", "libc", [(None, "2.0")], 90, 0)
+    windows = {d["deployment_id"]: d["windows"] for d in GROUP_RESET["deployments"]}
+    running = {f"g{i}": {("wren", "libw"): "1.0.0"} for i in range(6)}
+    if with_crane:
+        running["g0"][("crane", "libc")] = "1.0"
+    releases = {("wren", "libw"): ["1.0.0", "2.0.0", "3.0.0"], ("crane", "libc"): ["1.0", "2.0"]}
+    advisories = {"WA": ("wren", "libw", [(None, "2.0.0")])}
+    if with_crane:
+        advisories["CA"] = ("crane", "libc", [(None, "2.0")])
+    return windows, {}, running, releases, {}, advisories
+
+
+def q_groups(svc):
+    for slots in (0, 1, 2, 3, 10):
+        model = group_world_a(svc)
+        s, js = plan(svc, 7, slots)
+        pl = js.get("plan", {}) if isinstance(js, dict) else {}
+        ups = pl.get("upgrades", [])
+        bad = rule_violations(pl, slots, 7, *model)
+        check(f"group A slots {slots}: rules 3/4 in slots, freeze, yank hold", s == 201 and not bad, f"{s} {bad} {str(js)[:300]}")
+        check(f"group A slots {slots}: no upgrade of unwindowed g6 or frozen g7",
+              not any(u.get("deployment_id") in ("g6", "g7") for u in ups), str(ups))
+        check(f"group A slots {slots}: no upgrade to the yanked 3.0 under any spelling",
+              not any(u.get("ecosystem") == "heron" and same("heron", u.get("version", "0"), "3.0") for u in ups), str(ups))
+        if slots >= 10:
+            heron = {u["deployment_id"] for u in ups if u.get("ecosystem") == "heron"}
+            check(f"group A slots {slots}: every windowed, unfrozen member has a heron upgrade (rule 4 with joins)",
+                  heron == {"g0", "g1", "g2", "g3", "g4", "g5"}, str(ups))
+    # determinism: same state (export/import) gives the same plan
+    group_world_a(svc)
+    s, doc = svc.get("/_test/export")
+    first = plan(svc, 7, 2)
+    s2, _ = svc.call("POST", "/_test/import", body=doc)
+    again = plan(svc, 7, 2)
+    check("group A: same state (export/import) gives the same plan", s2 == 204 and again == first, f"{again} vs {first}")
+    # rule 4 with joins: under slots, every closable member must be joined even when it is free
+    for slots, crane in ((1, True), (2, True), (5, True), (5, False), (1, False)):
+        model = group_world_b(svc, with_crane=crane)
+        s, js = plan(svc, 7, slots)
+        pl = js.get("plan", {}) if isinstance(js, dict) else {}
+        bad = rule_violations(pl, slots, 7, *model)
+        check(f"group B slots {slots} crane {crane}: rules 3/4 in slots hold", s == 201 and not bad, f"{s} {bad} {str(js)[:300]}")
+        ups = pl.get("upgrades", [])
+        if slots > (2 if crane else 1):
+            wren = sorted(u["deployment_id"] for u in ups if u.get("ecosystem") == "wren")
+            check(f"group B slots {slots} crane {crane}: all six wren members upgraded (free joins required under slots)",
+                  wren == [f"g{i}" for i in range(6)], str(wren))
+        if crane and slots >= 5:
+            check(f"group B slots {slots}: crane exposure closed too", any(u.get("ecosystem") == "crane" for u in ups), str(ups))
+    # a freeze that starts after the plan's day and a window change on the plan's day apply to the group
+    model = list(group_world_b(svc, with_crane=False))
+    freeze(svc, "g1", 8, 9, 7)
+    svc.post("/deployments/g2/changes", OPS, {"day": 7, "windows": [3]})
+    model[0] = dict(model[0], g2=[3])
+    model[1] = {"g1": [(8, 9)]}
+    s, js = plan(svc, 7, 3)
+    bad = rule_violations(js.get("plan", {}), 3, 7, *model)
+    wren = sorted(u["deployment_id"] for u in js.get("plan", {}).get("upgrades", []))
+    check("group B: g1 (frozen from tomorrow) joins today, g2 (window moved off today) does not",
+          s == 201 and not bad and "g1" in wren and "g2" not in wren, f"{bad} {wren}")
+    s, js = plan(svc, 8, 3)
+    bad = rule_violations(js.get("plan", {}), 3, 8, *model)
+    check("group B day 8: rules hold with g1 frozen", s == 201 and not bad and
+          not any(u["deployment_id"] == "g1" for u in js["plan"]["upgrades"]), f"{bad} {js}")
+
+
+def q_rules_groups(svc):
+    """Group-heavy randomised quarters: 30 deployments sharing few non-plain packages, few slots,
+    many freezes and yanks; same-state determinism checked on two days."""
+    pk = [("wren", "pk0"), ("heron", "pk0"), ("crane", "pk1"), ("heron", "pk2"), ("plain", "pk3")]
+    q_rules(svc, seeds=(8, 9, 10), n_deps=30, pkgs0=pk, win=(2, 7, 7), slot_choices=(1, 1, 2, 2, 3, 4),
+            p_yank=0.5, p_freeze=0.8, n_freeze=3, same_state_days=(9, 20))
 
 
 # ---- Q-DUR / Q-XFER (R-27) -------------------------------------------------------------------
@@ -1049,7 +1182,7 @@ def q_auth(svc):
 
 
 PROBES = {"Q-ECO": q_eco, "Q-PAGE2": q_page, "Q-VER": q_versions, "Q-SAME": q_same, "Q-SLOT": q_slots,
-          "Q-YANK": q_yank, "Q-FREEZE": q_freeze, "Q-RULES": q_rules, "Q-XFER": q_transfer,
+          "Q-YANK": q_yank, "Q-FREEZE": q_freeze, "Q-RULES": q_rules, "Q-GROUP": q_groups, "Q-RULESG": q_rules_groups, "Q-XFER": q_transfer,
           "Q-DASH-SERVE": q_dash_serve, "Q-AUTH2": q_auth, "Q-S1IMPORT": None, "Q-DUR": None}
 S1_SET = [n for n in S1.PROBES if n != "P-PLAN14"]
 

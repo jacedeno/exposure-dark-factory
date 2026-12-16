@@ -1,0 +1,41 @@
+PASS Q-GROUP group A slots 0: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 0: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 0: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 1: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 1: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 1: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 2: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 2: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 2: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 3: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 3: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 3: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 10: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 10: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 10: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 10: every windowed, unfrozen member has a heron upgrade (rule 4 with joins)
+PASS Q-GROUP group A: same state (export/import) gives the same plan
+PASS Q-GROUP group B slots 1 crane True: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 2 crane True: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 5 crane True: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 5 crane True: all six wren members upgraded (free joins required under slots)
+PASS Q-GROUP group B slots 5: crane exposure closed too
+PASS Q-GROUP group B slots 5 crane False: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 5 crane False: all six wren members upgraded (free joins required under slots)
+PASS Q-GROUP group B slots 1 crane False: rules 3/4 in slots hold
+PASS Q-GROUP group B: g1 (frozen from tomorrow) joins today, g2 (window moved off today) does not
+PASS Q-GROUP group B day 8: rules hold with g1 frozen
+PASS Q-RULESG seed 8 day 9: same state (export/import) gives the same plan
+PASS Q-RULESG seed 8 day 20: same state (export/import) gives the same plan
+PASS Q-RULESG seed 8: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULESG seed 8: exposures (with version text as scanned) equal the model every day
+PASS Q-RULESG seed 9 day 9: same state (export/import) gives the same plan
+PASS Q-RULESG seed 9 day 20: same state (export/import) gives the same plan
+PASS Q-RULESG seed 9: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULESG seed 9: exposures (with version text as scanned) equal the model every day
+PASS Q-RULESG seed 10 day 9: same state (export/import) gives the same plan
+PASS Q-RULESG seed 10 day 20: same state (export/import) gives the same plan
+PASS Q-RULESG seed 10: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULESG seed 10: exposures (with version text as scanned) equal the model every day
+
+39/39 checks passed
