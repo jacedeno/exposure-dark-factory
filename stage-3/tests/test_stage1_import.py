@@ -46,7 +46,7 @@ class Stage1ImportTest(Harness):
                          (409, "already_planned"))
         self.assertEqual(self.exposures()[1]["exposures"], [{
             "deployment_id": "d1", "advisory_id": "A1", "ecosystem": "plain", "package": "libz",
-            "version": "1.0.0", "opened_day": 2, "fix_by": 32, "exploited": False,
+            "version": "1.0.0", "via": ["libz"], "opened_day": 2, "fix_by": 32, "exploited": False,
             "overdue": False}])
         self.assertEqual(self.call("GET", "/advisories/A1", "ops")[1]["advisory"]["ecosystem"],
                          "plain")

@@ -99,7 +99,7 @@ class ServiceTest(Harness):  # pylint: disable=too-many-public-methods
         rows = self.exposures()[1]["exposures"]
         self.assertEqual(rows, [{"deployment_id": "d1", "advisory_id": "A1",
                                  "ecosystem": "plain", "package": "libz",
-                                 "version": "1.9.0", "opened_day": 2, "fix_by": 9,
+                                 "version": "1.9.0", "via": ["libz"], "opened_day": 2, "fix_by": 9,
                                  "exploited": False, "overdue": False}])
         # moving inside the range keeps the exposure (D-6)
         self.scan("d1", [("libz", "1.0.0")], day=5)

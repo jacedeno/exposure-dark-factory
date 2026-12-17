@@ -13,7 +13,7 @@ from __future__ import annotations
 import bisect
 from dataclasses import dataclass, field
 
-from . import rules, versions
+from . import graph, rules, versions
 
 FEED, SCANNER, OPS = "feed", "scanner", "ops"
 
@@ -32,6 +32,7 @@ class Deployment:
     windows: list[int]
     packages: dict[Package, str] = field(default_factory=dict)   # -> version text as scanned
     last_scan_day: int | None = None
+    via: dict[Package, tuple[str, ...]] = field(default_factory=dict)  # D-55, from the scan
 
     def record(self) -> dict:
         return {"deployment_id": self.deployment_id, "team_id": self.team_id,
@@ -149,6 +150,12 @@ class State:  # pylint: disable=too-many-instance-attributes
         """The release of `package` that is the same version as `version`, if any."""
         return self.release_of.get((package, version))
 
+    def running_release(self, deployment: Deployment, package: Package) -> Release:
+        """The release of the version `deployment` runs of `package` (D-53); a scan names
+        released versions only."""
+        return self.release_of[(package, versions.key(package[0],
+                                                       deployment.packages[package]))]
+
     def targets_newer(self, package: Package, version: rules.Version) -> list[Release]:
         """The releases of `package` a plan may upgrade to from `version`: newer than it and
         not yanked (spec §1 rule 3, stage 2 "Yanked releases"), oldest first."""
@@ -174,6 +181,7 @@ class State:  # pylint: disable=too-many-instance-attributes
         advisory = self.advisories[e.advisory_id]
         return {"deployment_id": e.deployment_id, "advisory_id": e.advisory_id,
                 "ecosystem": e.package[0], "package": e.package[1], "version": e.version,
+                "via": list(self.deployments[e.deployment_id].via.get(e.package, ())),
                 "opened_day": e.opened_day, "fix_by": e.fix_by,
                 "exploited": advisory.exploited_day is not None,
                 "overdue": self.highest_day > e.fix_by}
@@ -232,6 +240,8 @@ class State:  # pylint: disable=too-many-instance-attributes
         deployment = self.deployments[op["deployment_id"]]
         deployment.packages = {(e, p): v for e, p, v in op["packages"]}
         deployment.last_scan_day = op["day"]
+        deployment.via = graph.via(graph.edges(deployment.packages, lambda p: (
+            r.package for r in self.running_release(deployment, p).requires)))
         self._refresh(deployment, op["day"])
 
     def _op_change(self, op: dict) -> None:
