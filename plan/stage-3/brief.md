@@ -298,3 +298,44 @@ Check command (one run at a time on the machine; announce start and end in the r
   frozen yet: WO-8 improves the planner inside it (confined to the planner and what it reads). The
   folder freezes at the last accepted commit; a rejected objective delivery is reverted by the
   engineer with a new commit, never by rewriting history.
+
+## 9. WO-8: planner objective (opened after delivery 1 was accepted)
+
+- **D-74 Correctness accepted, one objective round.** Delivery 1
+  (`c91a37224d49985b50b3a675b768b79344d44aaa`) was accepted on correctness (verdict
+  `review/stage-3/verdict-c91a3722.md`, committed at `4aeebade3acadee88c34ea9df859ca93896fafe8`, no
+  findings). `stage-3/` is not frozen yet (D-73). One objective round, WO-8, is opened. The folder
+  freezes at the WO-8 commit if it is accepted, else at `c91a3722` (the tree restored by the engineer
+  with a new commit that reverts WO-8, never by rewriting history).
+
+Last accepted measurement (delivery 1, 18 quarters of §5): overall mean loss 136,551,774.4, mean score
+70.7; profile means standard 134,860,026.5 (62.7), shared 138,472,043.0 (74.7), staggered
+136,323,253.8 (74.7); slowest 0.320 s. Baseline-3 means: standard 360,247,475.0, shared 546,744,027.2,
+staggered 535,632,873.2. Per quarter: `review/stage-3/objective.md`, `d1-objective.json`.
+
+**Goal:** a lower overall mean loss than delivery 1 on the 18 quarters, every rule kept. The standard
+profile scores lowest and is the first place to look.
+
+**Hard constraints** (any breach is a rejection, whatever the loss):
+- rules 3 (with requirements, D-64) and 4 (with sets, D-65..D-67), slots (D-37/D-38), freezes (D-35),
+  yanks (D-33); the rule-4 decision stays exact (D-66): a plan with free slots is returned only after a
+  complete search found no closing set;
+- every other answer unchanged: the change is confined to the planner (`stage-3/app/planner.py`,
+  `stage-3/app/bundles.py`) and what they need to read, plus their unit tests; no change to records,
+  `via`, `as_of`, exposures, summary, idempotency, persistence, import/export, dashboard;
+- plans deterministic for a given state and replayed from the log (D-68);
+- slowest request under 0.5 s on every 606 quarter (largest) under 2 CPU / 3 GiB, no `WorldError`, audit
+  passes on all 18, provided check still `claimed stage: 3`, unit tests (including the brute-force
+  ones) pass;
+- no quarter worse than baseline-3; overall mean loss lower than delivery 1; no profile mean more than
+  2 % worse than delivery 1's.
+
+**Direction** (the engineer chooses and measures; not requirements): value a set by the weight it removes
+over its slot cost, and a non-plain set as a group across every windowed, unfrozen deployment that can
+take the same (package, version) upgrades; revisit the waiting horizon (`LATER=7`, tuned on world_2) and
+the greedy's 300-step cap; prefer sets that leave requirements holding so later days stay open. Use only
+what the service has been told; tune on the 18 quarters plus seeds of your own, never on provided check
+data. Report losses on the 18 quarters plus at least three seeds per profile nobody tuned on.
+
+Inspector meanwhile: baseline-3 and delivery-1 losses on untuned seeds 4242, 5151, 6060 under all three
+profiles (default sizes), so the WO-8 delivery can be compared on quarters nobody tuned on.
