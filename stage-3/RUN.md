@@ -22,9 +22,11 @@ Stop and remove it with `docker rm -f exposure-stage-3`.
 | Path | What |
 |---|---|
 | `app/server.py` | HTTP/1.1 transport (threaded), reads `PORT` and `DATA_DIR` |
-| `app/service.py` | routing, check order (spec §4), callers (§5), retries (§12), yanks and freezes, export/import (§13) including a stage-1 export |
-| `app/requests.py` | body validation |
-| `app/state.py` | state, operations, exposures, summary |
+| `app/service.py` | routing, check order (spec §4), callers (§5), retries (§12), yanks and freezes, `as_of` reads, export/import (§13) including stage-1 and stage-2 exports |
+| `app/requests.py` | body validation, including a release's `requires` |
+| `app/state.py` | state, operations, exposures, summary, and the history `as_of` reads (deployment views, exposure instances, what was open at the end of each day) |
+| `app/graph.py` | requirements between the packages a deployment runs: top-level packages and `via` |
+| `app/bundles.py` | rule 3 with requirements for one deployment's upgrades together, and the exact search for a set of upgrades rule 3 allows (rule 4) |
 | `app/planner.py` | the planner (§10, §11): the decision logic behind the quarter's loss; its docstring states the policy |
 | `app/dashboard.html`, `app/dashboard.py` | the operations dashboard page, self-contained, served at `GET /dashboard` |
 | `app/store.py` | the append-only log that makes state durable |

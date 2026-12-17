@@ -1,5 +1,6 @@
 """The HTTP API without the transport: routing, the check order of spec §4, the caller table of
-spec §5, idempotency (spec §12), durability (D-13) and state transfer (spec §13).
+spec §5, idempotency (spec §12), durability (D-13), reads `as_of` a past day (stage 3, D-57,
+D-58) and state transfer (spec §13; stage-1 and stage-2 documents, D-40, D-70, D-71).
 
 `Service.handle` takes a request and returns (status, body text or None). One lock serialises
 every request, so reads always see a consistent state (D-17).
