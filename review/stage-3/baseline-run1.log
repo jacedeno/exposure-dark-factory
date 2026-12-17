@@ -1,0 +1,19 @@
+{"profile": "standard", "seed": 101, "loss": 216365506, "slowest": 0.325, "calls": 9552, "seconds": 61.1}
+{"profile": "standard", "seed": 202, "loss": 232641654, "slowest": 0.348, "calls": 9331, "seconds": 58.9}
+{"profile": "standard", "seed": 303, "loss": 154480194, "slowest": 0.339, "calls": 9320, "seconds": 57.9}
+{"profile": "standard", "seed": 404, "loss": 339296121, "slowest": 0.338, "calls": 9214, "seconds": 68.5}
+{"profile": "standard", "seed": 505, "loss": 150446142, "slowest": 0.245, "calls": 8963, "seconds": 62.1}
+{"profile": "standard", "seed": 606, "loss": 1068255233, "slowest": 0.656, "calls": 23829, "seconds": 211.3}
+{"profile": "shared", "seed": 101, "loss": 308292132, "slowest": 0.381, "calls": 9722, "seconds": 60.9}
+{"profile": "shared", "seed": 202, "loss": 335630669, "slowest": 0.283, "calls": 9542, "seconds": 58.9}
+{"profile": "shared", "seed": 303, "loss": 241775661, "slowest": 0.399, "calls": 9465, "seconds": 56.6}
+{"profile": "shared", "seed": 404, "loss": 447286986, "slowest": 0.41, "calls": 9499, "seconds": 59.8}
+{"profile": "shared", "seed": 505, "loss": 267315166, "slowest": 0.387, "calls": 9118, "seconds": 52.8}
+{"profile": "shared", "seed": 606, "loss": 1680163549, "slowest": 0.92, "calls": 24457, "seconds": 200.0}
+{"profile": "staggered", "seed": 101, "loss": 301519750, "slowest": 0.287, "calls": 9765, "seconds": 61.4}
+{"profile": "staggered", "seed": 202, "loss": 340784827, "slowest": 0.278, "calls": 9668, "seconds": 59.3}
+{"profile": "staggered", "seed": 303, "loss": 243403183, "slowest": 0.308, "calls": 9617, "seconds": 58.3}
+{"profile": "staggered", "seed": 404, "loss": 431916405, "slowest": 0.343, "calls": 9491, "seconds": 59.5}
+{"profile": "staggered", "seed": 505, "loss": 253859861, "slowest": 0.224, "calls": 9297, "seconds": 53.0}
+{"profile": "staggered", "seed": 606, "loss": 1642313213, "slowest": 0.74, "calls": 24634, "seconds": 199.5}
+{"quarters": 18, "broken": [], "slowest": 0.92, "seconds": 1499.8, "mean_loss_standard": 360247475.0, "mean_loss_shared": 546744027.2, "mean_loss_staggered": 535632873.2, "mean_loss_all": 480874791.8}

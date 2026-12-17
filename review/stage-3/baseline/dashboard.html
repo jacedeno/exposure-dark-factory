@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Exposure dashboard (inspector baseline)</title>
+<style>
+body{font-family:system-ui,sans-serif;margin:1rem;max-width:72rem}
+.bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
+.err{color:#a00;margin:.5rem 0}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:.5rem}
+dl div{border:1px solid #ccc;padding:.4rem} dd{margin:0;font-size:1.3rem}
+.wrap{overflow-x:auto} table{border-collapse:collapse;width:100%} td,th{border-bottom:1px solid #ddd;padding:.25rem;text-align:left;word-break:break-all}
+</style></head><body>
+<h1>Exposure</h1>
+<div class="bar">
+<label>Ops token <input data-testid="dashboard-token" type="password" autocomplete="off"></label>
+<button data-testid="dashboard-open">Open</button>
+<button data-testid="dashboard-refresh">Refresh</button>
+<label>Ecosystem <select data-testid="exposures-ecosystem">
+<option value="">all</option><option value="plain">plain</option><option value="wren">wren</option><option value="heron">heron</option><option value="crane">crane</option>
+</select></label>
+</div>
+<p class="err" data-testid="dashboard-error" hidden></p>
+<div id="fleet"></div>
+<script>
+const $ = (t) => document.querySelector('[data-testid="' + t + '"]');
+let seq = 0;
+function el(tag, testid, text) { const e = document.createElement(tag); if (testid) e.dataset.testid = testid; if (text !== undefined) e.textContent = text; return e; }
+async function read() {
+  const mine = ++seq, token = $('dashboard-token').value, eco = $('exposures-ecosystem').value;
+  const h = {headers: {Authorization: 'Bearer ' + token}};
+  let summary, list;
+  try {
+    const a = await fetch('/summary', h); if (a.status !== 200) throw new Error('summary: HTTP ' + a.status);
+    summary = await a.json();
+    const b = await fetch('/exposures?limit=50' + (eco ? '&ecosystem=' + encodeURIComponent(eco) : ''), h);
+    if (b.status !== 200) throw new Error('exposures: HTTP ' + b.status);
+    list = await b.json();
+  } catch (e) {
+    if (mine !== seq) return;
+    document.getElementById('fleet').replaceChildren();
+    const err = $('dashboard-error'); err.textContent = 'Cannot read the fleet with this token (' + e.message + ').'; err.hidden = false;
+    return;
+  }
+  if (mine !== seq) return;
+  $('dashboard-error').hidden = true;
+  const dl = el('dl');
+  for (const [k, n] of [['day','Day'],['open_exposures','Open'],['overdue','Overdue'],['exploited_open','Exploited'],['risk','Risk']]) {
+    const d = el('div'); d.append(el('dt', null, n), el('dd', 'summary-' + k.replace(/_/g, '-'), String(summary[k]))); dl.append(d);
+  }
+  const t = el('table'), head = el('thead'), tr = el('tr');
+  for (const c of ['Deployment / advisory','Package','Version','Due','State']) tr.append(el('th', null, c));
+  head.append(tr); const body = el('tbody', 'exposures');
+  for (const x of list.exposures) {
+    const id = 'exposure-' + x.deployment_id + '/' + x.advisory_id, r = el('tr', id);
+    r.append(el('td', null, x.deployment_id + ' / ' + x.advisory_id), el('td', id + '-package', x.ecosystem + ' ' + x.package),
+             el('td', id + '-version', x.version), el('td', id + '-due', String(x.fix_by)),
+             el('td', id + '-state', x.exploited ? 'exploited' : x.overdue ? 'overdue' : 'open'));
+    body.append(r);
+  }
+  t.append(head, body); const w = el('div'); w.className = 'wrap'; w.append(t);
+  document.getElementById('fleet').replaceChildren(dl, w);
+}
+$('dashboard-open').addEventListener('click', read);
+$('dashboard-refresh').addEventListener('click', read);
+$('exposures-ecosystem').addEventListener('change', read);
+</script></body></html>
