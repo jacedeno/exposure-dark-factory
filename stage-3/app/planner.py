@@ -9,21 +9,25 @@ Sites. Every deployment whose windows include the day, that no freeze covers on 
 that has an open exposure is a site (`bundles.Site`).
 
 Bundles. Requirements turn single upgrades into bundles: an exposure on a library may close
-only when its clients move too. For every open exposure's package X on a site, the bundle is a
-set of upgrades of that site that moves X to a version closing one of its exposures and that
-rule 3 allows (`bundles.Site.find`): the versions of X are tried in the order of what each
-gains alone (the newer on a tie), the first set found is made cheaper for a bounded number of
-search steps (`bundles.IMPROVE`), and for the greedy choice a search that finds nothing within
-`LOOK` steps gives up. A bundle's *gain* is the sum of its upgrades' gains. An upgrade's gain
-is the weight it takes away over the site's *horizon*, minus the weight of any exposure it
-would open over the same days. The horizon is the days until the deployment's next chance
-(its next day in a window and under no freeze) plus `LATER` days: a deployment patched once a
-week loses more by waiting than one patched daily.
+only when its clients move too. For an open exposure's package X on a site, a bundle is a set
+of upgrades of that site that moves X to a version closing one of its exposures and that rule
+3 allows (`bundles.Site.find`); the first set found is made cheaper for a bounded number of
+search steps (`bundles.IMPROVE`). The greedy choice makes a bundle for each of the `STARTS`
+kinds of closing version of X (`bundles.Site.distinct`) that gain most alone, and gives up a
+search that finds nothing within `LOOK` steps. A bundle's *gain* is the sum of its upgrades'
+gains. An upgrade's gain is the weight it takes away over the site's *horizon*, minus the
+weight of any exposure it would open over the same days. The horizon is the days until the
+deployment's next chance (its next day in a window and under no freeze) plus `LATER` days: a
+deployment patched once a week loses more by waiting than one patched daily.
 
 Slots. A `plain` upgrade takes a slot of its own; the upgrades of another ecosystem's package
-to one version share a slot. Bundles made only of such shared upgrades are valued as a
-*group*: every site's bundle with the same upgrades, worth the sum of their gains, at the cost
-of the slots of those upgrades not taken yet. A bundle with a plain upgrade is valued alone.
+to one version share a slot. A shared bundle is valued as part of a *group*: the bundles of
+every site that start with the same upgrade (X to the same version), since they share at least
+that slot and, mostly, the slots of the clients that move with it. A group's worth is the sum of
+its bundles' gains, its cost the slots of their upgrades not taken yet. Only the part of a
+group with the best worth per slot is taken at once: its bundles, highest gain first, as many
+as give the most per slot within the free slots; the rest stays in the group. A bundle with a
+plain upgrade is valued alone.
 
 Choice. Groups and lone bundles are taken greedily, the highest worth per slot first (a bundle
 whose slots are all taken already is free and goes first). When a site already has upgrades in
@@ -37,12 +41,14 @@ plan's time (D-69) without touching rule 4.
 
 An exposure's weight on each day of the horizon is spec §11's: the exploit flags as they stand,
 and the overdue factor from the exposure's fix-by day. Modelling future exploits from
-`likelihood` made no measurable difference in stage 1, so the model leaves it out. `LATER` of 7
-gave the lowest mean loss on world_2; it is kept until the stage-3 objective is measured.
+`likelihood` made no measurable difference in stage 1, so the model leaves it out.
 
-Measured on world_3 (correctness delivery; seeds 101 and 606 at the largest size, each under
-`standard`, `shared` and `staggered`): every quarter played to the end with `audit` passing,
-slowest request 0.332 s.
+Measured on world_3, the 18 quarters of the stage-3 brief (§5), against delivery 1 (bundles
+grouped only when their upgrades were identical, one bundle per package, `LATER` 7): grouping
+by the starting upgrade gave -10.1 % mean loss, taking the best part of a group -0.6 % more,
+two start versions per package -0.4 % more and fewer searches than all of them (one alone was
+worse than delivery 1), `LATER` 10 to 14 about -0.25 % more (also on seeds 11, 22, 33, 44);
+`LOOK` (100 to 3000) and `IMPROVE` (up to 2000) changed nothing.
 """
 from __future__ import annotations
 
@@ -52,9 +58,10 @@ from dataclasses import dataclass
 from . import bundles, rules, versions
 from .state import Advisory, Package, Release, State
 
-LATER = 7                 # days an exposure is taken to stay open after a missed chance
+LATER = 12                # days an exposure is taken to stay open after a missed chance
 LOOKAHEAD = 14            # days searched for a deployment's next chance
 LOOK = 300                # search steps the greedy choice spends finding one bundle
+STARTS = 2                # versions per package the greedy choice makes bundles for
 
 
 def horizon(state: State, deployment_id: str, day: int) -> int:
@@ -111,39 +118,58 @@ class Plan:  # pylint: disable=too-many-instance-attributes
     def _greedy(self) -> None:
         groups: dict[object, list[Bundle]] = {}
         for site in self.sites.values():
-            for bundle in self._bundles(site, self.slots, LOOK):
+            for bundle in self._bundles(site, self.slots, LOOK, STARTS):
                 if bundle.gain > 0:
-                    key = bundle.slots() if bundle.shared else (bundle.deployment_id,
-                                                                 bundle.slots())
-                    groups.setdefault(key, []).append(bundle)
+                    groups.setdefault(self._group(bundle), []).append(bundle)
         ordered = list(groups.values())         # sites and bundles in order: deterministic
-        heap = [(_rank(*self._value(group)), number) for number, group in enumerate(ordered)]
+        heap = []
+        for number, group in enumerate(ordered):
+            worth, cost, _ = self._value(group)
+            if worth > 0:
+                heap.append((_rank(worth, cost), number))
         heapq.heapify(heap)
         while heap and self.used < self.slots:
             rank, number = heapq.heappop(heap)
-            group = ordered[number]
-            worth, cost = self._value(group)
-            if worth <= 0 or cost > self.slots - self.used:
+            worth, cost, members = self._value(ordered[number])
+            if worth <= 0:
                 continue
             if _rank(worth, cost) != rank:                  # others changed it: re-rank
                 heapq.heappush(heap, (_rank(worth, cost), number))
                 continue
-            for bundle in group:
-                if self._fits(bundle):
+            for bundle in members:
+                if self._fits(bundle):          # two of one site's bundles may overlap
                     self._take(bundle)
+            heapq.heappush(heap, (rank, number))            # what is left of it, if any
 
-    def _value(self, group: list[Bundle]) -> tuple[int, int]:
-        """What taking a group now is worth, and the slots it takes."""
-        worth, slots, plain = 0, set(), 0
-        for bundle in group:
-            if self._fits(bundle):
-                worth += bundle.gain
-                for package, release in bundle.upgrades:
-                    if package[0] == versions.PLAIN:
-                        plain += 1
-                    elif (package, release.version) not in self.taken:
-                        slots.add((package, release.version))
-        return worth, plain + len(slots)
+    @staticmethod
+    def _group(bundle: Bundle):
+        """A shared bundle joins the group of its first upgrade (the exposure's package and
+        version), on every site; a plain one is alone."""
+        if not bundle.shared:
+            return bundle.deployment_id, bundle.slots()
+        package, release = bundle.upgrades[0]
+        return package, release.version
+
+    def _value(self, group: list[Bundle]) -> tuple[int, int, list[Bundle]]:
+        """Which of a group's bundles to take now, what they are worth and the slots they
+        take: of the bundles that still fit, the highest gains first, as many as give the
+        best worth per slot within the free slots."""
+        fitting = sorted((b for b in group if self._fits(b)), key=lambda b: -b.gain)
+        free = self.slots - self.used
+        best, worth, slots, plain = (None, 0, 0, 0), 0, set(), 0
+        for count, bundle in enumerate(fitting, start=1):
+            worth += bundle.gain
+            for package, release in bundle.upgrades:
+                if package[0] == versions.PLAIN:
+                    plain += 1
+                elif (package, release.version) not in self.taken:
+                    slots.add((package, release.version))
+            cost = plain + len(slots)
+            if cost > free or bundle.gain <= 0:
+                break
+            if best[0] is None or _rank(worth, cost) < best[0]:
+                best = (_rank(worth, cost), worth, cost, count)
+        return best[1], best[2], fitting[:best[3]]
 
     def _fits(self, bundle: Bundle) -> bool:
         """Whether rule 3 allows the bundle added to its site's upgrades in the plan."""
@@ -189,10 +215,12 @@ class Plan:  # pylint: disable=too-many-instance-attributes
 
     # ---- bundles -----------------------------------------------------------------------
 
-    def _bundles(self, site: bundles.Site, budget: int, look: int | None = None) -> list[Bundle]:
-        """For each open exposure's package with no upgrade yet, the cheapest bundle within
-        `budget` slots that moves it to a version closing one of its exposures; among equally
-        cheap ones, the version whose upgrade alone gains most (the newer on a tie). With
+    def _bundles(self, site: bundles.Site, budget: int, look: int | None = None,
+                 starts: int | None = None) -> list[Bundle]:
+        """For each open exposure's package with no upgrade yet, a bundle within `budget`
+        slots that moves it to a version closing one of its exposures, the versions tried in
+        the order of what each gains alone (the newer on a tie). With `starts` set, one
+        bundle for each of that many kinds of version (`bundles.Site.distinct`) instead. With
         `look` set, a search that takes more steps gives up (the greedy choice only); without
         it, the search is exact."""
         found = []
@@ -203,10 +231,12 @@ class Plan:  # pylint: disable=too-many-instance-attributes
             closing = [r for r in reversed(site.options(package))
                        if self.gains.closes(exposures, package, r)]
             closing.sort(key=lambda r, p=package: -self.gains.gain(deployment_id, p, r))
-            result = site.find(package, closing, budget, look=look)
-            if result is not None:
-                found.append(Bundle(deployment_id, result.upgrades, sum(
-                    self.gains.gain(deployment_id, p, r) for p, r in result.upgrades)))
+            for tried in ([[r] for r in site.distinct(package, closing)[:starts]]
+                          if starts else [closing]):
+                result = site.find(package, tried, budget, look=look)
+                if result is not None:
+                    found.append(Bundle(deployment_id, result.upgrades, sum(
+                        self.gains.gain(deployment_id, p, r) for p, r in result.upgrades)))
         return found
 
     def _cost(self, bundle: Bundle) -> int:
