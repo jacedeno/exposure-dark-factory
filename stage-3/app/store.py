@@ -1,6 +1,7 @@
 """Durable state: an append-only log, fsync'd before any answer is sent (D-13).
 
-The log's first line is the base (the reset body); every later line is one completed request:
+The log's first line is the base (the reset body) and the oldest day `as_of` may name; every
+later line is one completed request:
 the caller, its idempotency key, path, canonical body, status, response, and the operation it
 applied (or null for a refusal). Replaying the lines rebuilds the state exactly. A line torn by
 a hard kill was never answered, so it is dropped on load.
@@ -27,10 +28,10 @@ class Log:
         self.path = self.directory / LOG_NAME
         self._file = None
 
-    def load(self) -> tuple[dict | None, list[dict]]:
-        """The base and records on disk; (None, []) when nothing was ever reset."""
+    def load(self) -> tuple[dict | None, int, list[dict]]:
+        """The base, floor and records on disk; (None, 0, []) when nothing was ever reset."""
         if not self.path.exists():
-            return None, []
+            return None, 0, []
         data = self.path.read_bytes()
         lines, good = [], 0
         for raw in data.split(b"\n")[:-1]:
@@ -45,8 +46,8 @@ class Log:
                 file.flush()
                 os.fsync(file.fileno())
         if not lines:
-            return None, []
-        return lines[0]["base"], lines[1:]
+            return None, 0, []
+        return lines[0]["base"], lines[0].get("floor", 0), lines[1:]
 
     def append(self, record: dict) -> None:
         if self._file is None:
@@ -60,12 +61,12 @@ class Log:
             self._file.close()
             self._file = None
 
-    def replace(self, base: dict, records: list[dict]) -> None:
-        """Atomically make the log hold `base` and `records` only."""
+    def replace(self, base: dict, records: list[dict], floor: int = 0) -> None:
+        """Atomically make the log hold `base`, `floor` and `records` only."""
         self.close()
         temporary = self.directory / (LOG_NAME + ".new")
         with open(temporary, "wb") as file:
-            file.write((dumps({"base": base}) + "\n").encode())
+            file.write((dumps({"base": base, "floor": floor}) + "\n").encode())
             for record in records:
                 file.write((dumps(record) + "\n").encode())
             file.flush()

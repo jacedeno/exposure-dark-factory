@@ -30,6 +30,7 @@ STAGE_1_KEY = b"exposure stage-1 export signature key"
 EMPTY = {"teams": [], "deployments": [], "feed_token": None, "scanner_token": None,
          "ops_token": None}
 DEFAULT_LIMIT, MOST_LIMIT = 100, 500
+DIGITS = 18              # longest number text read from a query: more is out of range anyway
 TEAM = "team"            # the permission every team caller has
 
 
@@ -48,9 +49,11 @@ def parse_json(raw: bytes):
         raise invalid("the body is not JSON") from None
 
 
-def build_state(base: dict, records: list[dict]) -> State:
-    """The state that `base` and the completed `records` make."""
+def build_state(base: dict, records: list[dict], floor: int = 0) -> State:
+    """The state that `base` and the completed `records` make; `as_of` reads no day before
+    `floor` (D-62)."""
     state = State(base)
+    state.floor = floor
     for record in records:
         if record["op"] is not None:
             state.apply(record["op"])
@@ -243,10 +246,10 @@ class Service:
     def __init__(self, directory: str | os.PathLike):
         self.lock = threading.Lock()
         self.log = Log(directory)
-        base, records = self.log.load()
+        base, floor, records = self.log.load()
         self.base = base if base is not None else EMPTY
         self.records = records
-        self.state = build_state(self.base, records)
+        self.state = build_state(self.base, records, floor)
 
     # ---- entry point -----------------------------------------------------------------------
 
@@ -350,16 +353,17 @@ class Service:
         caller = self._caller(headers)
         self._permit(caller, allowed)
         state = self.state
+        query = parse_qs(query, keep_blank_values=True)
         if what == "deployments":
             self._visible_deployment(state, caller, ids[0])
-            return 200, dumps({"deployment": state.deployments[ids[0]].record()})
+            day = self._as_of(state, query)
+            return 200, dumps({"deployment": state.deployments[ids[0]].record(day)})
         if what == "advisories":
             _known_advisory(state, ids)
             return 200, dumps({"advisory": state.advisories[ids[0]].record()})
         if what == "summary":
-            return 200, dumps(state.summary())
-        return 200, dumps(self._exposures(state, caller, parse_qs(query,
-                                                                  keep_blank_values=True)))
+            return 200, dumps(state.summary(self._as_of(state, query)))
+        return 200, dumps(self._exposures(state, caller, query))
 
     @staticmethod
     def _visible_deployment(state: State, caller: str, deployment_id: str) -> None:
@@ -374,8 +378,9 @@ class Service:
         limit = self._limit(query.get("limit", [None])[0])
         after = self._after(query.get("after", [None])[0])
         in_ecosystem = self._ecosystem(query.get("ecosystem", [None])[0])
+        day = self._as_of(state, query)
 
-        order = state.exposure_order()
+        order = state.exposure_order(day)
         start = 0
         if only is not None:
             start = bisect.bisect_left(order, (only,))
@@ -388,20 +393,33 @@ class Service:
             if caller != OPS and \
                     team_caller(state.deployments[deployment_id].team_id) != caller:
                 continue
-            exposure = state.exposure(deployment_id, advisory_id)
+            exposure = state.exposure(deployment_id, advisory_id, day)
             if in_ecosystem is not None and exposure.package[0] != in_ecosystem:
                 continue
             if len(rows) == limit:
                 return {"exposures": rows, "has_more": True}
-            rows.append(state.exposure_record(exposure))
+            rows.append(state.exposure_record(exposure, day))
         return {"exposures": rows, "has_more": False}
 
     @staticmethod
     def _limit(text: str | None) -> int:
         if text is None:
             return DEFAULT_LIMIT
-        if not (text.isascii() and text.isdigit()) or not 1 <= int(text) <= MOST_LIMIT:
+        if not (text.isascii() and text.isdigit() and len(text) <= DIGITS) or \
+                not 1 <= int(text) <= MOST_LIMIT:
             raise invalid("limit must be an integer 1..500")
+        return int(text)
+
+    @staticmethod
+    def _as_of(state: State, query: dict) -> int | None:
+        """The day `as_of` names (D-57): digits only, from the import floor (D-62) to the
+        highest accepted day; None when the query has no `as_of`."""
+        text = query.get("as_of", [None])[0]
+        if text is None:
+            return None
+        if not (text.isascii() and text.isdigit() and len(text) <= DIGITS) or \
+                not state.floor <= int(text) <= state.highest_day:
+            raise invalid(f"as_of must be a day {state.floor}..{state.highest_day}")
         return int(text)
 
     @staticmethod
