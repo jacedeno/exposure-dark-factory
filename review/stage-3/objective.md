@@ -56,6 +56,29 @@ identical). Both runs give the same loss on all 18 quarters.
 Machine-readable: `baseline-losses.json` (`"<profile>/<seed>": loss`). The baseline journals and fsyncs
 every request; its latency is not a reference.
 
+## Untuned seeds (D-74): 4242, 5151, 6060 under each profile, default sizes
+
+Never used for tuning by anyone. Measured 2026-12-17 with `SEEDS=4242,5151,6060 objective.sh` (fresh container per
+profile): baseline-3 log `baseline-extra-seeds.log` (machine-readable `baseline-extra-losses.json`), delivery 1
+(c91a37224d49985b50b3a675b768b79344d44aaa, built from a clean archive) log `d1-extra-seeds.log`. Every quarter
+played to the end, no WorldError, audit passed on all 18 plays; slowest delivery 1 0.169 s.
+
+| Profile | Seed | Baseline-3 loss | Delivery 1 loss (score) |
+|---|---|---|---|
+| standard | 4242 | 208,755,680 | 64,467,448 (69.1) |
+| standard | 5151 | 172,258,487 | 83,867,928 (51.3) |
+| standard | 6060 | 109,104,515 | 39,769,057 (63.5) |
+| shared | 4242 | 292,866,246 | 94,161,912 (67.8) |
+| shared | 5151 | 288,049,979 | 78,183,006 (72.9) |
+| shared | 6060 | 181,539,720 | 39,224,010 (78.4) |
+| staggered | 4242 | 269,647,904 | 61,084,949 (77.3) |
+| staggered | 5151 | 275,644,221 | 81,544,603 (70.4) |
+| staggered | 6060 | 175,290,098 | 36,381,655 (79.2) |
+| standard | mean | 163,372,894.0 | 62,701,477.7 (61.3) |
+| shared | mean | 254,151,981.7 | 70,522,976.0 (73.0) |
+| staggered | mean | 240,194,074.3 | 59,670,402.3 (75.6) |
+| all | mean | 219,239,650.0 | 64,298,285.3 (70.0) |
+
 ## Deliveries
 
 | Delivery (commit) | standard mean loss (score) | shared mean loss (score) | staggered mean loss (score) | Overall mean loss | Overall mean score | Slowest (s) | Verdict |

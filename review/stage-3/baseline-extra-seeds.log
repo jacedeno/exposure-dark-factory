@@ -1,0 +1,10 @@
+{"profile": "standard", "seed": 4242, "loss": 208755680, "slowest": 0.148, "calls": 9189, "seconds": 47.8}
+{"profile": "standard", "seed": 5151, "loss": 172258487, "slowest": 0.17, "calls": 8975, "seconds": 44.6}
+{"profile": "standard", "seed": 6060, "loss": 109104515, "slowest": 0.065, "calls": 8917, "seconds": 40.8}
+{"profile": "shared", "seed": 4242, "loss": 292866246, "slowest": 0.182, "calls": 9070, "seconds": 47.0}
+{"profile": "shared", "seed": 5151, "loss": 288049979, "slowest": 0.711, "calls": 9498, "seconds": 48.5}
+{"profile": "shared", "seed": 6060, "loss": 181539720, "slowest": 0.119, "calls": 9121, "seconds": 42.4}
+{"profile": "staggered", "seed": 4242, "loss": 269647904, "slowest": 0.139, "calls": 9475, "seconds": 49.2}
+{"profile": "staggered", "seed": 5151, "loss": 275644221, "slowest": 0.208, "calls": 9322, "seconds": 46.6}
+{"profile": "staggered", "seed": 6060, "loss": 175290098, "slowest": 0.073, "calls": 9145, "seconds": 42.0}
+{"quarters": 9, "broken": [], "slowest": 0.711, "seconds": 408.9, "mean_loss_standard": 163372894.0, "mean_loss_shared": 254151981.7, "mean_loss_staggered": 240194074.3, "mean_loss_all": 219239650.0}
