@@ -58,4 +58,12 @@ every request; its latency is not a reference.
 
 ## Deliveries
 
-None yet.
+| Delivery (commit) | standard mean loss (score) | shared mean loss (score) | staggered mean loss (score) | Overall mean loss | Overall mean score | Slowest (s) | Verdict |
+|---|---|---|---|---|---|---|---|
+| Delivery 1, correctness (c91a37224d49985b50b3a675b768b79344d44aaa) | 134,860,026.5 (62.7) | 138,472,043.0 (74.7) | 136,323,253.8 (74.7) | 136,551,774.4 | 70.7 | 0.320 | ACCEPT |
+
+Per quarter (loss, score): `d1-objective.json` and the table in `verdict-c91a3722.md`. Every quarter played to the end,
+no WorldError, audit passed; every quarter better than baseline-3; the six quarters the engineer reported equal mine.
+
+**Last accepted measurement: delivery 1 (c91a37224d49985b50b3a675b768b79344d44aaa), overall mean loss 136,551,774.4,
+mean score 70.7; profile means standard 134,860,026.5, shared 138,472,043.0, staggered 136,323,253.8.**
