@@ -149,11 +149,12 @@ class SearchTest(Fleet):
             for package in sorted(now):
                 if package in fixed:
                     continue
-                for release in allowed(state, package, now[package]):
+                options = allowed(state, package, now[package])
+                for starts in [[r] for r in options] + [options[::-1]] * bool(options):
                     for budget in range(0, 4):
                         best = None
                         for extra in every:
-                            if extra.get(package) is release and \
+                            if any(extra.get(package) is r for r in starts) and \
                                     rule_3(state, "d1", {**fixed, **extra}):
                                 cost = sum(int(ecosystem == "plain" or
                                                (p, r.version) not in taken)
@@ -161,12 +162,17 @@ class SearchTest(Fleet):
                                 best = cost if best is None else min(best, cost)
                         if best is not None and best > budget:
                             best = None
-                        result = site.cheapest({package: release}, budget)
+                        result = site.find(package, starts, budget, effort=None)
                         self.assertEqual(None if result is None else result.cost, best,
-                                         (trial, package, release.text, budget))
+                                         (trial, package, [r.text for r in starts], budget))
+                        some = site.find(package, starts, budget, effort=0)
+                        self.assertEqual(some is None, best is None)
+                        if some is not None:
+                            self.assertLessEqual(some.cost, budget)
+                            self.assertTrue(rule_3(state, "d1", {**fixed, **dict(some.upgrades)}))
                         if result is not None:
                             upgrades = dict(result.upgrades)
-                            self.assertIs(upgrades[package], release)
+                            self.assertTrue(any(upgrades[package] is r for r in starts))
                             self.assertTrue(rule_3(state, "d1", {**fixed, **upgrades}))
                             found += 1
                         checked += 1

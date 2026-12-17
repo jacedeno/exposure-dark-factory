@@ -144,7 +144,9 @@ class Requirement:
 
     def holds(self, version: rules.Version | None) -> bool:
         """Whether a deployment running the package at `version` (None: not at all) meets it."""
-        return version is not None and rules.inside(version, [self.range])
+        introduced, fixed = self.range
+        return version is not None and (introduced is None or version >= introduced) and \
+            (fixed is None or version < fixed)
 
 
 @dataclass
@@ -170,6 +172,7 @@ class State:  # pylint: disable=too-many-instance-attributes
         self.used_tokens = set(self.caller_of)
         self.releases: dict[Package, list[rules.Version]] = {}    # sorted keys per package
         self.release_of: dict[tuple[Package, rules.Version], Release] = {}
+        self.bounds: dict[Package, list[rules.Version]] = {}  # every range end required of it
         self.advisories: dict[str, Advisory] = {}
         self.advisories_of: dict[Package, list[str]] = {}
         self.exposures: dict[str, dict[str, Exposure]] = {d: {} for d in self.deployments}
@@ -302,6 +305,12 @@ class State:  # pylint: disable=too-many-instance-attributes
             for bound in (one["range"]["introduced"], one["range"]["fixed"])))
             for one in op.get("requires", ()))     # a stage-1 or stage-2 release requires nothing
         self.release_of[(package, version)] = Release(version, text, requires=requires)
+        for requirement in requires:
+            bounds = self.bounds.setdefault(requirement.package, [])
+            for bound in requirement.range:
+                at = bisect.bisect_left(bounds, bound) if bound is not None else None
+                if at is not None and (at == len(bounds) or bounds[at] != bound):
+                    bounds.insert(at, bound)
 
     def _op_advisory(self, op: dict) -> None:
         advisory = Advisory(op["advisory_id"], op["ecosystem"], op["package"], op["ranges"],
