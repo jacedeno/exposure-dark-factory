@@ -1,0 +1,89 @@
+................................................................................
+----------------------------------------------------------------------
+Ran 80 tests in 274.655s
+
+OK
+PASS P-XFER after import: new team token still works
+PASS P-XFER after import: plan of day 10 still exists
+PASS P-XFER tampered export (one integer changed) -> 422
+PASS P-XFER import empty object -> 422
+PASS P-XFER import list -> 422
+PASS P-XFER import string -> 422
+PASS P-XFER import foreign -> 422
+PASS P-XFER import malformed -> 422
+PASS P-XFER failed imports changed nothing
+PASS P-CONC 150 requests, 50 in flight: all answered (slowest 0.082 s < 1 s)
+PASS P-CONC after concurrent scans exposures match running version
+PASS P-ROUTE D-19 unknown deployment_id + bad limit -> 404 first
+PASS P-ROUTE D-19 malformed deployment_id -> 404
+PASS P-ROUTE D-19 other team's deployment_id + bad after -> 404
+PASS P-ROUTE D-19 known deployment_id + bad limit -> 422
+PASS P-ROUTE D-20 unknown path -> 404
+PASS P-ROUTE D-20 GET on POST-only path -> 405
+PASS P-ROUTE D-20 POST on GET-only path -> 405
+PASS P-DUR healthy after hard kill within 60 s (0.4 s)
+PASS P-DUR after kill: summary same as before
+PASS P-DUR after kill: exposures same as before
+PASS P-DUR after kill: d1 same as before
+PASS P-DUR after kill: d2 same as before
+PASS P-DUR after kill: d3 same as before
+PASS P-DUR after kill: A9 same as before
+PASS P-DUR after kill: A2 same as before
+PASS P-DUR after kill: A10 same as before
+PASS P-DUR after kill: B1 same as before
+PASS P-DUR after kill: NF same as before
+PASS P-DUR after kill: key dur-1 replays first answer
+PASS P-DUR after kill: key dur-2 replays first answer
+PASS P-DUR after kill: key dur-3 replays first answer
+PASS P-DUR after kill: key dur-4 replays first answer
+PASS P-DUR after kill: key dur-5 replays first answer
+PASS P-DUR after kill: highest day kept (stale_time)
+PASS P-DUR after kill: retired team token still 401
+PASS P-DUR after kill: new team token still works
+PASS P-DUR after kill: plan of day 10 still exists
+
+1547/1547 checks passed
+PASS 390x844 refresh after change: summary-exploited-open = 11 (plain decimal, visible)
+PASS 390x844 refresh after change: summary-risk = 88300 (plain decimal, visible)
+PASS 390x844 refresh after change: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'wren'), in order, texts exact
+PASS 390x844 refresh after change: exposures container visible
+PASS 390x844 empty crane list: summary-day = 13 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-open-exposures = 19 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-overdue = 7 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-exploited-open = 2 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-risk = 7840 (plain decimal, visible)
+PASS 390x844 empty crane list: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 390x844 empty crane list: exposures container visible
+PASS 390x844 refresh with team token after success: dashboard-error visible with a message
+PASS 390x844 refresh with team token after success: no summary-*/exposure-* element visible
+PASS 390x844 reopen with ops: dashboard-error absent or hidden
+PASS 390x844 reopen keeps filter crane: summary-day = 13 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-open-exposures = 19 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-overdue = 7 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-exploited-open = 2 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-risk = 7840 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 390x844 reopen keeps filter crane: exposures container visible
+PASS 390x844: no page-level horizontal overflow (scrollWidth 390 <= 390)
+PASS 390x844: every request went to the service's own origin
+
+152/152 checks passed
+{"profile": "standard", "seed": 101, "loss": 73367181, "slowest": 0.104, "calls": 9775, "seconds": 47.6, "baseline": 216365506, "score": 66.1}
+{"profile": "standard", "seed": 202, "loss": 75713994, "slowest": 0.086, "calls": 9854, "seconds": 48.7, "baseline": 232641654, "score": 67.5}
+{"profile": "standard", "seed": 303, "loss": 65641260, "slowest": 0.065, "calls": 9434, "seconds": 44.8, "baseline": 154480194, "score": 57.5}
+{"profile": "standard", "seed": 404, "loss": 108664113, "slowest": 0.088, "calls": 9487, "seconds": 46.8, "baseline": 339296121, "score": 68.0}
+{"profile": "standard", "seed": 505, "loss": 42879628, "slowest": 0.062, "calls": 9470, "seconds": 43.0, "baseline": 150446142, "score": 71.5}
+{"profile": "standard", "seed": 606, "loss": 351342817, "slowest": 0.332, "calls": 23181, "seconds": 139.0, "baseline": 1068255233, "score": 67.1}
+{"profile": "shared", "seed": 101, "loss": 71820231, "slowest": 0.123, "calls": 9964, "seconds": 48.3, "baseline": 308292132, "score": 76.7}
+{"profile": "shared", "seed": 202, "loss": 68441629, "slowest": 0.095, "calls": 10099, "seconds": 49.4, "baseline": 335630669, "score": 79.6}
+{"profile": "shared", "seed": 303, "loss": 65132045, "slowest": 0.087, "calls": 9901, "seconds": 47.1, "baseline": 241775661, "score": 73.1}
+{"profile": "shared", "seed": 404, "loss": 107210223, "slowest": 0.104, "calls": 9833, "seconds": 48.3, "baseline": 447286986, "score": 76.0}
+{"profile": "shared", "seed": 505, "loss": 48826546, "slowest": 0.09, "calls": 9898, "seconds": 45.8, "baseline": 267315166, "score": 81.7}
+{"profile": "shared", "seed": 606, "loss": 382877643, "slowest": 0.279, "calls": 24652, "seconds": 136.4, "baseline": 1680163549, "score": 77.2}
+{"profile": "staggered", "seed": 101, "loss": 74851889, "slowest": 0.095, "calls": 10005, "seconds": 48.7, "baseline": 301519750, "score": 75.2}
+{"profile": "staggered", "seed": 202, "loss": 70690198, "slowest": 0.082, "calls": 10041, "seconds": 48.8, "baseline": 340784827, "score": 79.3}
+{"profile": "staggered", "seed": 303, "loss": 63294445, "slowest": 0.075, "calls": 9728, "seconds": 46.0, "baseline": 243403183, "score": 74.0}
+{"profile": "staggered", "seed": 404, "loss": 102715644, "slowest": 0.089, "calls": 9866, "seconds": 48.5, "baseline": 431916405, "score": 76.2}
+{"profile": "staggered", "seed": 505, "loss": 41901953, "slowest": 0.069, "calls": 9774, "seconds": 44.8, "baseline": 253859861, "score": 83.5}
+{"profile": "staggered", "seed": 606, "loss": 364487126, "slowest": 0.197, "calls": 24655, "seconds": 135.5, "baseline": 1642313213, "score": 77.8}
+{"quarters": 18, "broken": [], "slowest": 0.332, "seconds": 1117.5, "mean_loss_standard": 119601498.8, "mean_score_standard": 66.3, "mean_loss_shared": 124051386.2, "mean_score_shared": 77.4, "mean_loss_staggered": 119656875.8, "mean_score_staggered": 77.7, "mean_loss_all": 121103253.6, "mean_score_all": 73.8}

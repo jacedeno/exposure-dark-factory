@@ -1,0 +1,17 @@
+PASS T-ASOF-EXTRA seed 61: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 61: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+PASS T-ASOF-EXTRA seed 62: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 62: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+PASS T-ASOF-EXTRA seed 63: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 63: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+PASS T-ASOF-EXTRA seed 64: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 64: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+PASS T-ASOF-EXTRA seed 65: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 65: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+PASS T-ASOF-EXTRA seed 66: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 66: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+PASS T-ASOF-EXTRA seed 67: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 67: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+PASS T-ASOF-EXTRA seed 68: rules 3/4 on 28 plans
+PASS T-ASOF-EXTRA seed 68: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 28 days
+16 / 16 passed

@@ -1,0 +1,15 @@
+{
+ "revision": "50c1d1012dc7645b87fd044ec393d0580fbce407",
+ "track": "exposure",
+ "mode": "isolated",
+ "claimed_stage": "3",
+ "highest_contiguous": 3,
+ "implementation_stage": "3",
+ "started_at": "2026-12-17T08:36:24.906517+00:00",
+ "finished_at": "2026-12-17T08:36:37.294621+00:00",
+ "stages": {
+  "1": "pass",
+  "2": "pass",
+  "3": "pass"
+ }
+}

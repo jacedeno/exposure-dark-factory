@@ -84,9 +84,19 @@ played to the end, no WorldError, audit passed on all 18 plays; slowest delivery
 | Delivery (commit) | standard mean loss (score) | shared mean loss (score) | staggered mean loss (score) | Overall mean loss | Overall mean score | Slowest (s) | Verdict |
 |---|---|---|---|---|---|---|---|
 | Delivery 1, correctness (c91a37224d49985b50b3a675b768b79344d44aaa) | 134,860,026.5 (62.7) | 138,472,043.0 (74.7) | 136,323,253.8 (74.7) | 136,551,774.4 | 70.7 | 0.320 | ACCEPT |
+| Delivery 2, WO-8 (50c1d1012dc7645b87fd044ec393d0580fbce407) | 119,601,498.8 (66.3) | 124,051,386.2 (77.4) | 119,656,875.8 (77.7) | 121,103,253.6 | 73.8 | 0.332 | ACCEPT |
 
 Per quarter (loss, score): `d1-objective.json` and the table in `verdict-c91a3722.md`. Every quarter played to the end,
 no WorldError, audit passed; every quarter better than baseline-3; the six quarters the engineer reported equal mine.
 
-**Last accepted measurement: delivery 1 (c91a37224d49985b50b3a675b768b79344d44aaa), overall mean loss 136,551,774.4,
+
+Delivery 2: every quarter better than delivery 1 (−2.2 % to −16.7 %) and than baseline-3; overall mean loss −11.31 %;
+losses equal the engineer's report. Untuned seeds (`d2-extra-seeds.log`): mean 58,717,442.4 (delivery 1 64,298,285.3,
+−8.68 %), mean score 72.7; standard 56,786,711.7, shared 64,663,306.7, staggered 54,702,309.0; each seed better than
+delivery 1. Per quarter: `d2-objective.json`, `verdict-50c1d101.md`.
+
+**Last accepted measurement: delivery 2 (50c1d1012dc7645b87fd044ec393d0580fbce407), overall mean loss 121,103,253.6,
+mean score 73.8; profile means standard 119,601,498.8, shared 124,051,386.2, staggered 119,656,875.8.**
+
+Superseded: **Last accepted measurement: delivery 1 (c91a37224d49985b50b3a675b768b79344d44aaa), overall mean loss 136,551,774.4,
 mean score 70.7; profile means standard 134,860,026.5, shared 138,472,043.0, staggered 136,323,253.8.**
