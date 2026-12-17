@@ -23,10 +23,13 @@ from .errors import ApiError, conflict, fields, invalid, not_found
 from .state import FEED, OPS, SCANNER, Completed, State, team_caller
 from .store import Log, dumps
 
-EXPORT_FORMAT = "exposure-export/2"
-EXPORT_KEY = b"exposure stage-2 export signature key"
+EXPORT_FORMAT = "exposure-export/3"
+EXPORT_KEY = b"exposure stage-3 export signature key"
+STAGE_2_FORMAT = "exposure-export/2"           # what the stage-2 service exports (D-70)
+STAGE_2_KEY = b"exposure stage-2 export signature key"
 STAGE_1_FORMAT = "exposure-export/1"           # what the stage-1 service exports (D-40)
 STAGE_1_KEY = b"exposure stage-1 export signature key"
+KEYS = {EXPORT_FORMAT: EXPORT_KEY, STAGE_2_FORMAT: STAGE_2_KEY, STAGE_1_FORMAT: STAGE_1_KEY}
 EMPTY = {"teams": [], "deployments": [], "feed_token": None, "scanner_token": None,
          "ops_token": None}
 DEFAULT_LIMIT, MOST_LIMIT = 100, 500
@@ -447,33 +450,41 @@ class Service:
             self.base, self.records, self.state = body, [], state
             return 204, None
         if segments == ["export"] and method == "GET":
-            content = {"base": self.base, "records": self.records}
+            content = {"base": self.base, "floor": self.state.floor, "records": self.records}
             return 200, dumps({"format": EXPORT_FORMAT, "content": content,
                                "signature": signature(content)})
         if segments == ["import"] and method == "POST":
             base, records, state = self._imported(parse_json(raw))
-            self.log.replace(base, records)
+            self.log.replace(base, records, state.floor)
             self.base, self.records, self.state = base, records, state
             return 204, None
         raise not_found("no such test endpoint")
 
     @staticmethod
     def _imported(document) -> tuple[dict, list, State]:
-        """What an export of this service, or of the stage-1 service, restores (D-40)."""
+        """What an export of this service, or of the stage-1 or stage-2 service, restores
+        (D-40, D-70, D-71). An earlier stage's document keeps its records as they are: its
+        releases require nothing, its responses repeat as they were sent, and `as_of` reads
+        nothing before its highest day (D-62)."""
         fields(document, {"format", "content", "signature"})
-        key = {EXPORT_FORMAT: EXPORT_KEY, STAGE_1_FORMAT: STAGE_1_KEY}.get(document["format"]) \
-            if isinstance(document["format"], str) else None
+        key = KEYS.get(document["format"]) if isinstance(document["format"], str) else None
         if key is None or not isinstance(document["signature"], str) \
                 or not hmac.compare_digest(document["signature"],
                                            signature(document["content"], key)):
             raise invalid("this is not an export of this service")
         content = document["content"]
         try:
-            fields(content, {"base", "records"})
-            records = content["records"]
-            if document["format"] == STAGE_1_FORMAT:
-                records = from_stage_1(records)
-            state = build_state(content["base"], records)
+            if document["format"] == EXPORT_FORMAT:
+                fields(content, {"base", "floor", "records"})
+                records = content["records"]
+                state = build_state(content["base"], records, content["floor"])
+            else:
+                fields(content, {"base", "records"})
+                records = content["records"]
+                if document["format"] == STAGE_1_FORMAT:
+                    records = from_stage_1(records)
+                state = build_state(content["base"], records)
+                state.floor = state.highest_day
         except Exception:  # pylint: disable=broad-exception-caught
             raise invalid("the export does not restore a state") from None
         return content["base"], records, state
