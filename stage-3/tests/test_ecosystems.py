@@ -10,10 +10,13 @@ class EcosystemTest(Harness):
     def test_ecosystem_field(self):
         status, body = self.release("libz", "2.0", ecosystem="heron")
         self.assertEqual((status, body), (201, {"release": {
-            "ecosystem": "heron", "package": "libz", "version": "2.0", "day": 0}}))
-        self.assertEqual(list(body["release"]), ["ecosystem", "package", "version", "day"])
+            "ecosystem": "heron", "package": "libz", "version": "2.0", "day": 0,
+            "requires": []}}))
+        self.assertEqual(list(body["release"]), ["ecosystem", "package", "version", "day",
+                                                 "requires"])
         self.assertEqual(self.release("libz", "1.0.0")[1], {"release": {
-            "ecosystem": "plain", "package": "libz", "version": "1.0.0", "day": 0}})
+            "ecosystem": "plain", "package": "libz", "version": "1.0.0", "day": 0,
+            "requires": []}})
         for bad in (None, "", "Plain", "npm", 1, ["plain"]):
             self.assertEqual(self.code("POST", "/releases", "feed", {
                 "ecosystem": bad, "package": "libz", "version": "1.0.0", "day": 0}),

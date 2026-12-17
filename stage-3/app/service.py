@@ -103,8 +103,13 @@ def _release(state: State, _caller, _ids, body):
         raise conflict("already_released", f"{in_ecosystem} {body['package']} "
                                            f"{body['version']} is released")
     op = {"kind": "release", "ecosystem": in_ecosystem, "package": body["package"],
-          "version": body["version"], "day": body["day"]}
-    return 201, {"release": {k: op[k] for k in ("ecosystem", "package", "version", "day")}}, op
+          "version": body["version"], "day": body["day"],
+          "requires": [{"package": one["package"],
+                        "range": {"introduced": one["range"]["introduced"],
+                                  "fixed": one["range"]["fixed"]}}
+                       for one in body.get("requires", [])]}
+    return 201, {"release": {k: op[k] for k in ("ecosystem", "package", "version", "day",
+                                                "requires")}}, op
 
 
 def _advisory(state: State, _caller, _ids, body):

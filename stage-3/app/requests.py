@@ -1,4 +1,5 @@
-"""Validation of request bodies (spec §3-§10, D-1, D-5, D-10, D-12, D-15; stage 2, D-23..D-34).
+"""Validation of request bodies (spec §3-§10, D-1, D-5, D-10, D-12, D-15; stage 2, D-23..D-34;
+stage 3, D-50 and D-51).
 
 Each `*_body` function checks a parsed JSON body and returns it unchanged, or raises a 422
 `ApiError`. None of them look at the state.
@@ -9,6 +10,7 @@ from . import rules, versions
 from .errors import criticality, fields, integer, invalid, windows
 
 MOST_RANGES = 10
+MOST_REQUIRES = 10
 MOST_SLOTS = 1000
 MOST_SEVERITY = 100
 MOST_LIKELIHOOD = 1000
@@ -62,12 +64,42 @@ def day_only(body) -> dict:
     return body
 
 
+def _range(one, in_ecosystem: str) -> None:
+    """One range of versions of `in_ecosystem` (spec §3, D-30, D-51)."""
+    fields(one, {"introduced", "fixed"}, what="a range")
+    introduced = None if one["introduced"] is None else _version(
+        one["introduced"], in_ecosystem, "introduced")
+    fixed = None if one["fixed"] is None else _version(one["fixed"], in_ecosystem, "fixed")
+    if introduced is not None and fixed is not None and not introduced < fixed:
+        raise invalid("a range's introduced must be older than its fixed")
+
+
 def release_body(body) -> dict:
-    fields(body, {"package", "version", "day"}, {"ecosystem"})
-    _version(body["version"], ecosystem(body))
+    fields(body, {"package", "version", "day"}, {"ecosystem", "requires"})
+    in_ecosystem = ecosystem(body)
+    _version(body["version"], in_ecosystem)
     _package(body["package"])
     integer(body, "day", 0)
+    if "requires" in body:
+        _requires(body["requires"], body["package"], in_ecosystem)
     return body
+
+
+def _requires(requires, own: str, in_ecosystem: str) -> None:
+    """D-50: at most 10 requirements, each another package of the release's ecosystem, at
+    most once, with a range of its versions."""
+    if not isinstance(requires, list) or len(requires) > MOST_REQUIRES:
+        raise invalid("requires must be a list of at most 10 requirements")
+    named = set()
+    for one in requires:
+        fields(one, {"package", "range"}, what="a requirement")
+        _package(one["package"])
+        if one["package"] == own:
+            raise invalid("a release cannot require its own package")
+        if one["package"] in named:
+            raise invalid(f"package {one['package']} is required twice")
+        named.add(one["package"])
+        _range(one["range"], in_ecosystem)
 
 
 def advisory_body(body) -> dict:
@@ -80,12 +112,7 @@ def advisory_body(body) -> dict:
     if not isinstance(ranges, list) or not 1 <= len(ranges) <= MOST_RANGES:
         raise invalid("ranges must hold 1 to 10 ranges")
     for one in ranges:
-        fields(one, {"introduced", "fixed"}, what="a range")
-        introduced = None if one["introduced"] is None else _version(
-            one["introduced"], in_ecosystem, "introduced")
-        fixed = None if one["fixed"] is None else _version(one["fixed"], in_ecosystem, "fixed")
-        if introduced is not None and fixed is not None and not introduced < fixed:
-            raise invalid("a range's introduced must be older than its fixed")
+        _range(one, in_ecosystem)
     integer(body, "severity", 0, MOST_SEVERITY)
     integer(body, "likelihood", 0, MOST_LIKELIHOOD)
     integer(body, "day", 0)

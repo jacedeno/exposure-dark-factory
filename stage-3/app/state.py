@@ -94,11 +94,24 @@ class Completed:
     response: str      # the response body as sent
 
 
+@dataclass(frozen=True)
+class Requirement:
+    """A release's requirement (stage 3, D-50..D-53): a package of the release's own ecosystem
+    and the range its version must lie in."""
+    package: Package
+    range: rules.Range
+
+    def holds(self, version: rules.Version | None) -> bool:
+        """Whether a deployment running the package at `version` (None: not at all) meets it."""
+        return version is not None and rules.inside(version, [self.range])
+
+
 @dataclass
 class Release:
     version: rules.Version             # the key in the package's ecosystem
     text: str                          # as released
     yanked: bool = False
+    requires: tuple[Requirement, ...] = ()
 
 
 class State:  # pylint: disable=too-many-instance-attributes
@@ -195,7 +208,11 @@ class State:  # pylint: disable=too-many-instance-attributes
         package, text = (op["ecosystem"], op["package"]), op["version"]
         version = versions.key(package[0], text)
         bisect.insort(self.releases.setdefault(package, []), version)
-        self.release_of[(package, version)] = Release(version, text)
+        requires = tuple(Requirement((package[0], one["package"]), tuple(
+            None if bound is None else versions.key(package[0], bound)
+            for bound in (one["range"]["introduced"], one["range"]["fixed"])))
+            for one in op.get("requires", ()))     # a stage-1 or stage-2 release requires nothing
+        self.release_of[(package, version)] = Release(version, text, requires=requires)
 
     def _op_advisory(self, op: dict) -> None:
         advisory = Advisory(op["advisory_id"], op["ecosystem"], op["package"], op["ranges"],
