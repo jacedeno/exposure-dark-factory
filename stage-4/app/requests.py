@@ -1,8 +1,9 @@
 """Validation of request bodies (spec §3-§10, D-1, D-5, D-10, D-12, D-15; stage 2, D-23..D-34;
-stage 3, D-50 and D-51).
+stage 3, D-50 and D-51; stage 4, D-75, D-76, D-80, D-90).
 
 Each `*_body` function checks a parsed JSON body and returns it unchanged, or raises a 422
-`ApiError`. None of them look at the state.
+`ApiError`. None of them look at the state; an amendment's ranges are checked in the ecosystem
+of the advisory it amends, which the caller passes.
 """
 from __future__ import annotations
 
@@ -64,6 +65,45 @@ def day_only(body) -> dict:
     return body
 
 
+def exploited_body(body) -> dict:
+    """D-80: the flag's day and, optionally, the day exploitation began (0..day)."""
+    fields(body, {"day"}, {"since"})
+    day = integer(body, "day", 0)
+    if "since" in body:
+        integer(body, "since", 0, day)
+    return body
+
+
+def _ranges(ranges, in_ecosystem: str) -> None:
+    if not isinstance(ranges, list) or not 1 <= len(ranges) <= MOST_RANGES:
+        raise invalid("ranges must hold 1 to 10 ranges")
+    for one in ranges:
+        _range(one, in_ecosystem)
+
+
+def amendment_body(body, in_ecosystem: str) -> dict:
+    """D-75: the day and new ranges (in the advisory's ecosystem), a new severity or both."""
+    fields(body, {"day"}, {"ranges", "severity"})
+    integer(body, "day", 0)
+    if "ranges" not in body and "severity" not in body:
+        raise invalid("an amendment carries ranges, severity or both")
+    if "ranges" in body:
+        _ranges(body["ranges"], in_ecosystem)
+    if "severity" in body:
+        integer(body, "severity", 0, MOST_SEVERITY)
+    return body
+
+
+def acceptance_body(body) -> dict:
+    """D-90: a deployment's exposure to an advisory accepted from `day` to `until`."""
+    fields(body, {"deployment_id", "advisory_id", "until", "day"})
+    _id(body["deployment_id"], "deployment_id")
+    _id(body["advisory_id"], "advisory_id")
+    day = integer(body, "day", 0)
+    integer(body, "until", day)
+    return body
+
+
 def _range(one, in_ecosystem: str) -> None:
     """One range of versions of `in_ecosystem` (spec §3, D-30, D-51)."""
     fields(one, {"introduced", "fixed"}, what="a range")
@@ -108,11 +148,7 @@ def advisory_body(body) -> dict:
     _id(body["advisory_id"], "advisory_id")
     in_ecosystem = ecosystem(body)
     _package(body["package"])
-    ranges = body["ranges"]
-    if not isinstance(ranges, list) or not 1 <= len(ranges) <= MOST_RANGES:
-        raise invalid("ranges must hold 1 to 10 ranges")
-    for one in ranges:
-        _range(one, in_ecosystem)
+    _ranges(body["ranges"], in_ecosystem)
     integer(body, "severity", 0, MOST_SEVERITY)
     integer(body, "likelihood", 0, MOST_LIKELIHOOD)
     integer(body, "day", 0)

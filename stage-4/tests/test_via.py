@@ -67,7 +67,7 @@ class ViaTest(Harness):
         rows = self.exposures()[1]["exposures"]
         self.assertEqual(list(rows[0]), ["deployment_id", "advisory_id", "ecosystem", "package",
                                          "version", "via", "opened_day", "fix_by", "exploited",
-                                         "overdue"])
+                                         "overdue", "accepted_until"])
         heron = [r for r in rows if r["ecosystem"] == "heron"]
         self.assertEqual(heron[0]["via"], ["libz"])
         # a new api no longer requires libz: the graph changes, the exposure stays the same

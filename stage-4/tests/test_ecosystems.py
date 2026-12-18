@@ -91,7 +91,7 @@ class EcosystemTest(Harness):
         self.assertEqual(row, [{"deployment_id": "d1", "advisory_id": "A1",
                                 "ecosystem": "heron", "package": "libz", "version": "1.0.0",
                                 "via": ["libz"], "opened_day": 2, "fix_by": 9, "exploited": False,
-                                "overdue": False}])
+                                "overdue": False, "accepted_until": None}])
         self.scan("d1", [("heron", "libz", "0!1")], day=3)
         row = self.exposures()[1]["exposures"][0]
         self.assertEqual((row["version"], row["opened_day"]), ("0!1", 2))

@@ -199,7 +199,7 @@ class Plan:  # pylint: disable=too-many-instance-attributes
                 if empty.get(site.deployment_id) == self._looks(site):
                     continue          # unchanged, and slots only get fewer: still nothing
                 took = False
-                for bundle in self._bundles(site, self.slots - self.used):
+                for bundle in self._bundles(site, self.slots - self.used, owed=True):
                     if self.used >= self.slots:
                         return
                     if self._fits(bundle) and self._cost(bundle) <= self.slots - self.used:
@@ -215,17 +215,19 @@ class Plan:  # pylint: disable=too-many-instance-attributes
 
     # ---- bundles -----------------------------------------------------------------------
 
-    def _bundles(self, site: bundles.Site, budget: int, look: int | None = None,
-                 starts: int | None = None) -> list[Bundle]:
+    def _bundles(self, site: bundles.Site, budget: int, look: int | None = None,  # pylint: disable=too-many-arguments,too-many-positional-arguments
+                 starts: int | None = None, owed: bool = False) -> list[Bundle]:
         """For each open exposure's package with no upgrade yet, a bundle within `budget`
         slots that moves it to a version closing one of its exposures, the versions tried in
         the order of what each gains alone (the newer on a tie). With `starts` set, one
         bundle for each of that many kinds of version (`bundles.Site.distinct`) instead. With
         `look` set, a search that takes more steps gives up (the greedy choice only); without
-        it, the search is exact."""
+        it, the search is exact. With `owed`, only exposures not accepted on the plan's day
+        are tried (the ones rule 4 counts, D-92)."""
         found = []
         deployment_id = site.deployment_id
-        for package, exposures in self.gains.exposed(deployment_id).items():
+        exposed = (self.gains.owed if owed else self.gains.exposed)(deployment_id)
+        for package, exposures in exposed.items():
             if package in site.fixed:
                 continue
             closing = [r for r in reversed(site.options(package))
@@ -273,6 +275,7 @@ class Gains:
     def __init__(self, state: State, day: int):
         self.state, self.day = state, day
         self._exposed: dict[str, dict[Package, list]] = {}
+        self._owed: dict[str, dict[Package, list]] = {}
         self._gains: dict[tuple[str, Package, tuple], int] = {}
         self._covering: dict[tuple[Package, tuple], frozenset[str]] = {}
         self._horizons: dict[str, int] = {}
@@ -286,6 +289,18 @@ class Gains:
                             key=lambda e: e.advisory_id):
                 found.setdefault(e.package, []).append(e)
             found = self._exposed[deployment_id] = dict(sorted(found.items()))
+        return found
+
+    def owed(self, deployment_id: str) -> dict[Package, list]:
+        """The deployment's open exposures not accepted on the day (D-92), by package."""
+        found = self._owed.get(deployment_id)
+        if found is None:
+            found = self._owed[deployment_id] = {}
+            for package, exposures in self.exposed(deployment_id).items():
+                kept = [e for e in exposures
+                        if self.state.accepted_until(e.key, self.day) is None]
+                if kept:
+                    found[package] = kept
         return found
 
     def covering(self, package: Package, version: tuple) -> frozenset[str]:
@@ -316,8 +331,9 @@ class Gains:
         criticality = self.state.deployments[deployment_id].criticality
         exposures = self.exposed(deployment_id).get(package, [])
         inside = self.covering(package, release.version)
-        gain = sum(horizon_weight(self.state.advisories[e.advisory_id], criticality, e.fix_by,
-                                  self.day, days)
+        gain = sum(horizon_weight(self.state.advisories[e.advisory_id], criticality,
+                                  self.state.due(e, self.day), self.day, days,
+                                  self.state.accepted_until(e.key, self.day))
                    for e in exposures if e.advisory_id not in inside)
         for advisory_id in inside - {e.advisory_id for e in exposures}:   # would open
             advisory = self.state.advisories[advisory_id]
@@ -327,11 +343,14 @@ class Gains:
 
 
 def horizon_weight(advisory: Advisory, criticality: int, due: int, day: int,  # pylint: disable=too-many-arguments,too-many-positional-arguments
-                   days: int) -> int:
-    """The weight an open exposure to `advisory` with fix-by day `due` carries over the days
-    [day, day + days) (spec §11)."""
-    on_time = min(days, max(0, due - day + 1))             # days t with t <= due
-    late = days - on_time
-    exploited = advisory.exploited_day is not None and advisory.exploited_day <= day
+                   days: int, until: int | None = None) -> int:
+    """The weight an open exposure to `advisory` with fix-by day `due`, accepted up to
+    `until` (if any), carries over the days [day, day + days) (spec §11, D-91)."""
+    start, end = (day if until is None else max(day, until + 1)), day + days
+    if start >= end:
+        return 0
+    on_time = max(0, min(end, due + 1) - start)             # days t with t <= due
+    late = end - start - on_time
+    exploited = advisory.exploited_on(day)
     return (criticality * advisory.severity * (rules.EXPLOITED_FACTOR if exploited else 1)
             * (on_time + rules.OVERDUE_FACTOR * late))

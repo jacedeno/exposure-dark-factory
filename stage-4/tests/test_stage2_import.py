@@ -61,7 +61,7 @@ class Stage2ImportTest(Harness):
         self.assertEqual(rows, [{
             "deployment_id": "d1", "advisory_id": "A1", "ecosystem": "wren", "package": "libz",
             "version": "1.0.0", "via": ["libz"], "opened_day": 2, "fix_by": 32,
-            "exploited": False, "overdue": False}])
+            "exploited": False, "overdue": False, "accepted_until": None}])
         self.assertEqual(self.call("GET", "/deployments/d1", "ops")[1]["deployment"]
                          ["criticality"], 4)
 
@@ -99,7 +99,7 @@ class Stage2ImportTest(Harness):
     def test_a_tampered_document_is_refused(self):
         self.call("POST", "/_test/reset", body=json.loads(STAGE_2)["content"]["base"])
         for document in (STAGE_2.replace('"day":3', '"day":4'),
-                         STAGE_2.replace("exposure-export/2", "exposure-export/3"),
+                         STAGE_2.replace("exposure-export/2", "exposure-export/4"),
                          STAGE_2.replace("exposure-export/2", "exposure-export/1")):
             self.assertEqual(self.code("POST", "/_test/import", raw=document.encode()),
                              (422, "validation_failed"))

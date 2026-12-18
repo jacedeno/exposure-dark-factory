@@ -47,7 +47,7 @@ class Stage1ImportTest(Harness):
         self.assertEqual(self.exposures()[1]["exposures"], [{
             "deployment_id": "d1", "advisory_id": "A1", "ecosystem": "plain", "package": "libz",
             "version": "1.0.0", "via": ["libz"], "opened_day": 2, "fix_by": 32, "exploited": False,
-            "overdue": False}])
+            "overdue": False, "accepted_until": None}])
         self.assertEqual(self.call("GET", "/advisories/A1", "ops")[1]["advisory"]["ecosystem"],
                          "plain")
         self.assertEqual(self.call("GET", "/deployments/d1", "ops")[1]["deployment"]
@@ -63,11 +63,11 @@ class Stage1ImportTest(Harness):
         self.call("POST", "/_test/reset", body=json.loads(STAGE_1)["content"]["base"])
         self.assertEqual(self.call("GET", "/summary?as_of=0", "ops")[0], 200)
 
-    def test_stage_3_export_round_trips(self):
+    def test_stage_4_export_round_trips(self):
         self.call("POST", "/freezes", "ops", {"deployment_id": "d1", "from": 4, "until": 5,
                                               "day": 4})
         exported = self.service.handle("GET", "/_test/export", Headers(), b"")[1]
-        self.assertEqual(json.loads(exported)["format"], "exposure-export/3")
+        self.assertEqual(json.loads(exported)["format"], "exposure-export/4")
         self.call("POST", "/_test/reset", body=json.loads(STAGE_1)["content"]["base"])
         self.assertEqual(self.call("POST", "/_test/import", raw=exported.encode())[0], 204)
         self.assertEqual(self.service.handle("GET", "/_test/export", Headers(), b"")[1],
@@ -79,7 +79,7 @@ class Stage1ImportTest(Harness):
         self.call("POST", "/_test/reset", body=json.loads(STAGE_1)["content"]["base"])
         for document in (STAGE_1.replace('"day":3', '"day":4'),
                          STAGE_1.replace("exposure-export/1", "exposure-export/2"),
-                         STAGE_1.replace("exposure-export/1", "exposure-export/3")):
+                         STAGE_1.replace("exposure-export/1", "exposure-export/4")):
             self.assertEqual(self.code("POST", "/_test/import", raw=document.encode()),
                              (422, "validation_failed"))
         self.assertEqual(self.code("GET", "/advisories/A1", "ops"), (404, "not_found"))

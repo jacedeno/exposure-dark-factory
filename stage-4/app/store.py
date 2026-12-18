@@ -1,6 +1,7 @@
 """Durable state: an append-only log, fsync'd before any answer is sent (D-13).
 
-The log's first line is the base (the reset body) and the oldest day `as_of` may name; every
+The log's first line is the base (the reset body), the oldest day `as_of` may name and the oldest
+day a scan or `known` may name (D-89); every
 later line is one completed request:
 the caller, its idempotency key, path, canonical body, status, response, and the operation it
 applied (or null for a refusal). Replaying the lines rebuilds the state exactly. A line torn by
@@ -28,10 +29,11 @@ class Log:
         self.path = self.directory / LOG_NAME
         self._file = None
 
-    def load(self) -> tuple[dict | None, int, list[dict]]:
-        """The base, floor and records on disk; (None, 0, []) when nothing was ever reset."""
+    def load(self) -> tuple[dict | None, int, int, list[dict]]:
+        """The base, both floors and the records on disk; (None, 0, 0, []) when nothing was
+        ever reset."""
         if not self.path.exists():
-            return None, 0, []
+            return None, 0, 0, []
         data = self.path.read_bytes()
         lines, good = [], 0
         for raw in data.split(b"\n")[:-1]:
@@ -46,8 +48,8 @@ class Log:
                 file.flush()
                 os.fsync(file.fileno())
         if not lines:
-            return None, 0, []
-        return lines[0]["base"], lines[0].get("floor", 0), lines[1:]
+            return None, 0, 0, []
+        return lines[0]["base"], lines[0]["floor"], lines[0]["known_floor"], lines[1:]
 
     def append(self, record: dict) -> None:
         if self._file is None:
@@ -61,12 +63,14 @@ class Log:
             self._file.close()
             self._file = None
 
-    def replace(self, base: dict, records: list[dict], floor: int = 0) -> None:
-        """Atomically make the log hold `base`, `floor` and `records` only."""
+    def replace(self, base: dict, records: list[dict], floor: int = 0,
+                known_floor: int = 0) -> None:
+        """Atomically make the log hold `base`, both floors and `records` only."""
         self.close()
         temporary = self.directory / (LOG_NAME + ".new")
         with open(temporary, "wb") as file:
-            file.write((dumps({"base": base, "floor": floor}) + "\n").encode())
+            header = {"base": base, "floor": floor, "known_floor": known_floor}
+            file.write((dumps(header) + "\n").encode())
             for record in records:
                 file.write((dumps(record) + "\n").encode())
             file.flush()

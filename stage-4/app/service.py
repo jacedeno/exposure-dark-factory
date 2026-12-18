@@ -1,13 +1,21 @@
 """The HTTP API without the transport: routing, the check order of spec §4, the caller table of
 spec §5, idempotency (spec §12), durability (D-13), reads `as_of` a past day (stage 3, D-57,
-D-58) and state transfer (spec §13; stage-1 and stage-2 documents, D-40, D-70, D-71).
+D-58) and `known` (stage 4, D-88), late scans (D-84), amendments, withdrawals, late exploit
+flags and acceptances (D-75..D-80, D-90) and state transfer (spec §13; stage-1, stage-2 and
+stage-3 documents, D-40, D-70, D-71, D-89, D-94).
 
 `Service.handle` takes a request and returns (status, body text or None). One lock serialises
 every request, so reads always see a consistent state (D-17).
+
+The state is many small objects that live as long as the service. After every change they are
+moved out of the cyclic garbage collector's sight (`gc.freeze`): none of them form cycles, so
+nothing is lost, and a full collection never has to walk the whole state while a request
+waits (D-96).
 """
 from __future__ import annotations
 
 import bisect
+import gc
 import hashlib
 import hmac
 import json
@@ -21,16 +29,19 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from . import planner, requests, rules, versions
 from .dashboard import PAGE
 from .errors import ApiError, conflict, fields, invalid, not_found
-from .state import FEED, OPS, SCANNER, Completed, State, team_caller
+from .state import FEED, LATE, OPS, SCANNER, Completed, State, team_caller
 from .store import Log, dumps
 
-EXPORT_FORMAT = "exposure-export/3"
-EXPORT_KEY = b"exposure stage-3 export signature key"
+EXPORT_FORMAT = "exposure-export/4"
+EXPORT_KEY = b"exposure stage-4 export signature key"
+STAGE_3_FORMAT = "exposure-export/3"           # what the stage-3 service exports (D-94)
+STAGE_3_KEY = b"exposure stage-3 export signature key"
 STAGE_2_FORMAT = "exposure-export/2"           # what the stage-2 service exports (D-70)
 STAGE_2_KEY = b"exposure stage-2 export signature key"
 STAGE_1_FORMAT = "exposure-export/1"           # what the stage-1 service exports (D-40)
 STAGE_1_KEY = b"exposure stage-1 export signature key"
-KEYS = {EXPORT_FORMAT: EXPORT_KEY, STAGE_2_FORMAT: STAGE_2_KEY, STAGE_1_FORMAT: STAGE_1_KEY}
+KEYS = {EXPORT_FORMAT: EXPORT_KEY, STAGE_3_FORMAT: STAGE_3_KEY, STAGE_2_FORMAT: STAGE_2_KEY,
+        STAGE_1_FORMAT: STAGE_1_KEY}
 EMPTY = {"teams": [], "deployments": [], "feed_token": None, "scanner_token": None,
          "ops_token": None}
 DEFAULT_LIMIT, MOST_LIMIT = 100, 500
@@ -53,11 +64,11 @@ def parse_json(raw: bytes):
         raise invalid("the body is not JSON") from None
 
 
-def build_state(base: dict, records: list[dict], floor: int = 0) -> State:
+def build_state(base: dict, records: list[dict], floor: int = 0, known_floor: int = 0) -> State:
     """The state that `base` and the completed `records` make; `as_of` reads no day before
-    `floor` (D-62)."""
+    `floor` (D-62), and neither a scan nor `known` names a day before `known_floor` (D-89)."""
     state = State(base)
-    state.floor = floor
+    state.floor, state.known_floor = floor, known_floor
     for record in records:
         if record["op"] is not None:
             state.apply(record["op"])
@@ -96,9 +107,11 @@ class Command:
     """A state-changing endpoint: who may call it, how its path ids and body are checked, and
     what it does once the request has passed every check up to the state."""
     allowed: str | tuple[str, ...]
-    validate: Callable[[dict], dict]
+    validate: Callable[..., dict]
     run: Callable[[State, str, list[str], dict], tuple[int, dict | None, dict]]
     path_check: Callable[[State, list[str]], None] | None = None
+    in_context: bool = False          # `validate` also takes the state and the path ids
+    late: int = 0                     # how many days below the highest `day` may be (D-84)
 
 
 # ---- state checks and operations of each command -------------------------------------------
@@ -130,10 +143,58 @@ def _advisory(state: State, _caller, _ids, body):
     return 201, None, op
 
 
+def _not_withdrawn(state: State, advisory_id: str):
+    advisory = state.advisories[advisory_id]
+    if advisory.withdrawn is not None:
+        raise conflict("withdrawn", f"advisory {advisory_id} is withdrawn")
+    return advisory
+
+
 def _exploited(state: State, _caller, ids, body):
-    if state.advisories[ids[0]].exploited_day is not None:
+    """D-79, D-80: withdrawn, then already_exploited, then before_publication."""
+    advisory = _not_withdrawn(state, ids[0])
+    if advisory.exploited_day is not None:
         raise conflict("already_exploited", f"advisory {ids[0]} is already exploited")
-    return 200, None, {"kind": "exploited", "advisory_id": ids[0], "day": body["day"]}
+    if "since" in body and body["since"] < advisory.published_day:
+        raise conflict("before_publication", f"advisory {ids[0]} was published on day "
+                                             f"{advisory.published_day}")
+    return 200, None, {"kind": "exploited", "advisory_id": ids[0], "day": body["day"],
+                       **({"since": body["since"]} if "since" in body else {})}
+
+
+def _amendment_body(state: State, ids, body):
+    return requests.amendment_body(body, state.advisories[ids[0]].ecosystem)
+
+
+def _amendment(state: State, _caller, ids, body):
+    _not_withdrawn(state, ids[0])
+    op = {"kind": "amendment", "advisory_id": ids[0], "day": body["day"]}
+    if "ranges" in body:
+        op["ranges"] = [{"introduced": r["introduced"], "fixed": r["fixed"]}
+                        for r in body["ranges"]]
+    if "severity" in body:
+        op["severity"] = body["severity"]
+    return 200, None, op
+
+
+def _withdrawal(state: State, _caller, ids, body):
+    _not_withdrawn(state, ids[0])
+    return 200, None, {"kind": "withdrawal", "advisory_id": ids[0], "day": body["day"]}
+
+
+def _acceptance(state: State, caller, _ids, body):
+    """D-90: the deployment (404), then an exposure to the advisory open now (409)."""
+    deployment = state.deployments.get(body["deployment_id"])
+    if deployment is None or (caller != OPS and team_caller(deployment.team_id) != caller):
+        raise not_found(f"deployment {body['deployment_id']} is unknown")
+    if body["advisory_id"] not in state.exposures[body["deployment_id"]]:
+        raise conflict("not_exposed", f"deployment {body['deployment_id']} has no open "
+                                      f"exposure to advisory {body['advisory_id']}")
+    op = {"kind": "acceptance", **{k: body[k] for k in ("deployment_id", "advisory_id",
+                                                        "until", "day")}}
+    return 201, {"acceptance": {"deployment_id": body["deployment_id"],
+                                "advisory_id": body["advisory_id"], "from": body["day"],
+                                "until": body["until"]}}, op
 
 
 def _scan(state: State, _caller, ids, body):
@@ -211,16 +272,21 @@ def _known_advisory(state: State, ids):
 COMMANDS = {
     ("releases",): Command(FEED, requests.release_body, _release),
     ("advisories",): Command(FEED, requests.advisory_body, _advisory),
-    ("advisories", None, "exploited"): Command(FEED, requests.day_only, _exploited,
+    ("advisories", None, "exploited"): Command(FEED, requests.exploited_body, _exploited,
                                                _known_advisory),
+    ("advisories", None, "amendments"): Command(FEED, _amendment_body, _amendment,
+                                                _known_advisory, in_context=True),
+    ("advisories", None, "withdrawal"): Command(FEED, requests.day_only, _withdrawal,
+                                                _known_advisory),
     ("deployments", None, "scans"): Command(SCANNER, requests.scan_body, _scan,
-                                            _known_deployment),
+                                            _known_deployment, late=LATE),
     ("deployments", None, "changes"): Command(OPS, requests.change_body, _change,
                                               _known_deployment),
     ("tokens",): Command(OPS, requests.token_body, _token),
     ("plans",): Command(OPS, requests.plan_body, _plan),
     ("yanks",): Command(FEED, requests.yank_body, _yank),
     ("freezes",): Command((TEAM, OPS), requests.freeze_body, _freeze),
+    ("acceptances",): Command((TEAM, OPS), requests.acceptance_body, _acceptance),
 }
 
 READS = {
@@ -240,6 +306,14 @@ def _match(table: dict, segments: list[str]):
     return None, []
 
 
+def _collect() -> None:
+    """After the whole state is replaced: free what the old one held, keep the new one out of
+    the collector's sight."""
+    gc.unfreeze()
+    gc.collect()
+    gc.freeze()
+
+
 def _error(error: ApiError) -> tuple[int, str]:
     return error.status, dumps(error.body())
 
@@ -250,10 +324,11 @@ class Service:
     def __init__(self, directory: str | os.PathLike):
         self.lock = threading.Lock()
         self.log = Log(directory)
-        base, floor, records = self.log.load()
+        base, floor, known_floor, records = self.log.load()
         self.base = base if base is not None else EMPTY
         self.records = records
-        self.state = build_state(self.base, records, floor)
+        self.state = build_state(self.base, records, floor, known_floor)
+        gc.freeze()
 
     # ---- entry point -----------------------------------------------------------------------
 
@@ -310,7 +385,9 @@ class Service:
         self._permit(caller, command.allowed)
         if command.path_check is not None:
             command.path_check(state, ids)
-        body = command.validate(parse_json(raw))
+        body = parse_json(raw)
+        body = command.validate(state, ids, body) if command.in_context \
+            else command.validate(body)
         key = requests.idempotency_key(headers.get("Idempotency-Key"))
         body_text = canonical(body)
 
@@ -323,9 +400,10 @@ class Service:
 
         op = None
         try:
-            if body["day"] < state.highest_day:
-                raise conflict("stale_time", f"day {body['day']} is before day "
-                                             f"{state.highest_day}")
+            lowest = max(state.highest_day - command.late, state.known_floor) \
+                if command.late else state.highest_day
+            if body["day"] < lowest:
+                raise conflict("stale_time", f"day {body['day']} is before day {lowest}")
             status, answer, op = command.run(state, caller, ids, body)
             state.apply(op)
             text = dumps(answer if answer is not None else self._answer(state, op))
@@ -335,11 +413,12 @@ class Service:
                   "status": status, "response": text, "op": op if status < 300 else None}
         self._persist(record)
         state.remember(caller, key, Completed(path, body_text, status, text))
+        gc.freeze()
         return status, text
 
     @staticmethod
     def _answer(state: State, op: dict) -> dict:
-        if op["kind"] in ("advisory", "exploited"):
+        if op["kind"] in ("advisory", "exploited", "amendment", "withdrawal"):
             return {"advisory": state.advisories[op["advisory_id"]].record()}
         return {"deployment": state.deployments[op["deployment_id"]].record()}
 
@@ -366,7 +445,8 @@ class Service:
             _known_advisory(state, ids)
             return 200, dumps({"advisory": state.advisories[ids[0]].record()})
         if what == "summary":
-            return 200, dumps(state.summary(self._as_of(state, query)))
+            day = self._as_of(state, query)
+            return 200, dumps(state.view(day, self._known(state, query, day)).summary())
         return 200, dumps(self._exposures(state, caller, query))
 
     @staticmethod
@@ -383,26 +463,26 @@ class Service:
         after = self._after(query.get("after", [None])[0])
         in_ecosystem = self._ecosystem(query.get("ecosystem", [None])[0])
         day = self._as_of(state, query)
+        view = state.view(day, self._known(state, query, day))
 
-        order = state.exposure_order(day)
+        held = view.held()
         start = 0
         if only is not None:
-            start = bisect.bisect_left(order, (only,))
+            start = bisect.bisect_left(held.keys, (only,))
         if after is not None:
-            start = max(start, bisect.bisect_right(order, after))
+            start = max(start, bisect.bisect_right(held.keys, after))
         rows = []
-        for deployment_id, advisory_id in order[start:]:
-            if only is not None and deployment_id != only:
+        for exposure in held.rows[start:]:
+            if only is not None and exposure.deployment_id != only:
                 break
             if caller != OPS and \
-                    team_caller(state.deployments[deployment_id].team_id) != caller:
+                    team_caller(state.deployments[exposure.deployment_id].team_id) != caller:
                 continue
-            exposure = state.exposure(deployment_id, advisory_id, day)
             if in_ecosystem is not None and exposure.package[0] != in_ecosystem:
                 continue
             if len(rows) == limit:
                 return {"exposures": rows, "has_more": True}
-            rows.append(state.exposure_record(exposure, day))
+            rows.append(view.record(exposure))
         return {"exposures": rows, "has_more": False}
 
     @staticmethod
@@ -424,6 +504,20 @@ class Service:
         if not (text.isascii() and text.isdigit() and len(text) <= DIGITS) or \
                 not state.floor <= int(text) <= state.highest_day:
             raise invalid(f"as_of must be a day {state.floor}..{state.highest_day}")
+        return int(text)
+
+    @staticmethod
+    def _known(state: State, query: dict, day: int | None) -> int | None:
+        """The day `known` names (D-88): digits only, with `as_of`, from `as_of` and the
+        import floor (D-89) to the highest accepted day; None when the query has none."""
+        text = query.get("known", [None])[0]
+        if text is None:
+            return None
+        lowest = max(day if day is not None else 0, state.known_floor)
+        if day is None or not (text.isascii() and text.isdigit() and len(text) <= DIGITS) or \
+                not lowest <= int(text) <= state.highest_day:
+            raise invalid(f"known must come with as_of and be a day {lowest}.."
+                          f"{state.highest_day}")
         return int(text)
 
     @staticmethod
@@ -449,24 +543,28 @@ class Service:
             state = State(body)
             self.log.replace(body, [])
             self.base, self.records, self.state = body, [], state
+            _collect()
             return 204, None
         if segments == ["export"] and method == "GET":
-            content = {"base": self.base, "floor": self.state.floor, "records": self.records}
+            content = {"base": self.base, "floor": self.state.floor,
+                       "known_floor": self.state.known_floor, "records": self.records}
             return 200, dumps({"format": EXPORT_FORMAT, "content": content,
                                "signature": signature(content)})
         if segments == ["import"] and method == "POST":
             base, records, state = self._imported(parse_json(raw))
-            self.log.replace(base, records, state.floor)
+            self.log.replace(base, records, state.floor, state.known_floor)
             self.base, self.records, self.state = base, records, state
+            _collect()
             return 204, None
         raise not_found("no such test endpoint")
 
     @staticmethod
     def _imported(document) -> tuple[dict, list, State]:
-        """What an export of this service, or of the stage-1 or stage-2 service, restores
-        (D-40, D-70, D-71). An earlier stage's document keeps its records as they are: its
-        releases require nothing, its responses repeat as they were sent, and `as_of` reads
-        nothing before its highest day (D-62)."""
+        """What an export of this service, or of the stage-1, stage-2 or stage-3 service,
+        restores (D-40, D-70, D-71, D-94). An earlier stage's document keeps its records as they
+        are: its responses repeat as they were sent, and neither a scan nor `known` names a day
+        before its highest day (D-89). `as_of` reads nothing before the highest day of a
+        stage-1 or stage-2 document (D-62), and keeps the floor a stage-3 document carries."""
         fields(document, {"format", "content", "signature"})
         key = KEYS.get(document["format"]) if isinstance(document["format"], str) else None
         if key is None or not isinstance(document["signature"], str) \
@@ -476,16 +574,22 @@ class Service:
         content = document["content"]
         try:
             if document["format"] == EXPORT_FORMAT:
+                fields(content, {"base", "floor", "known_floor", "records"})
+                records = content["records"]
+                state = build_state(content["base"], records, content["floor"],
+                                    content["known_floor"])
+            elif document["format"] == STAGE_3_FORMAT:
                 fields(content, {"base", "floor", "records"})
                 records = content["records"]
                 state = build_state(content["base"], records, content["floor"])
+                state.known_floor = state.highest_day
             else:
                 fields(content, {"base", "records"})
                 records = content["records"]
                 if document["format"] == STAGE_1_FORMAT:
                     records = from_stage_1(records)
                 state = build_state(content["base"], records)
-                state.floor = state.highest_day
+                state.floor = state.known_floor = state.highest_day
         except Exception:  # pylint: disable=broad-exception-caught
             raise invalid("the export does not restore a state") from None
         return content["base"], records, state
