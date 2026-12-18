@@ -264,6 +264,17 @@ Inspector (`review/stage-4/`):
   accepted commit; a rejected objective delivery is reverted with a new commit, never by rewriting
   history.
 
+### Rulings during the increment
+
+- **D-99 Reads after a stage-3 import (engineer's question on bb85f206).** "Answered identically" in
+  D-89 means the same values, not the same bytes: stored responses of state-changing requests replay
+  byte-for-byte (§12, D-94); reads after the import (`as_of`/`known` exposures and summary, deployments,
+  advisories) answer the values stage 3 answered, in the stage-4 format: exposure records gain
+  `accepted_until: null`, advisory records `amended_day: null` and `withdrawn_day: null`; summary and
+  deployment records have no new keys and so are byte-identical. Reason: the spec requires completed
+  responses to repeat exactly; reads are new requests answered by the stage-4 service, and records
+  always carry the stage-4 fields.
+
 ## 4. Acceptance evidence for the correctness delivery
 
 1. Provided check, isolated mode, stage 4, shows `claimed stage: 4` (inspector, on the delivered commit,
