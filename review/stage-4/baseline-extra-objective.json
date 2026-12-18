@@ -1,0 +1,111 @@
+{
+ "summary": {
+  "quarters": 12,
+  "broken": [],
+  "slowest": 0.844,
+  "seconds": 871.0,
+  "mean_loss_standard": 192446304.7,
+  "mean_loss_shared": 284425543.7,
+  "mean_loss_staggered": 275430308.0,
+  "mean_loss_interrupted": 305098798.3,
+  "mean_loss_all": 264350238.7
+ },
+ "rows": [
+  {
+   "profile": "standard",
+   "seed": 4242,
+   "loss": 236621279,
+   "slowest": 0.232,
+   "calls": 12039,
+   "seconds": 76.4
+  },
+  {
+   "profile": "standard",
+   "seed": 5151,
+   "loss": 217376250,
+   "slowest": 0.241,
+   "calls": 12393,
+   "seconds": 74.2
+  },
+  {
+   "profile": "standard",
+   "seed": 6060,
+   "loss": 123341385,
+   "slowest": 0.242,
+   "calls": 11164,
+   "seconds": 64.3
+  },
+  {
+   "profile": "shared",
+   "seed": 4242,
+   "loss": 332305768,
+   "slowest": 0.29,
+   "calls": 11749,
+   "seconds": 74.0
+  },
+  {
+   "profile": "shared",
+   "seed": 5151,
+   "loss": 328955521,
+   "slowest": 0.844,
+   "calls": 12840,
+   "seconds": 78.1
+  },
+  {
+   "profile": "shared",
+   "seed": 6060,
+   "loss": 192015342,
+   "slowest": 0.259,
+   "calls": 11365,
+   "seconds": 66.0
+  },
+  {
+   "profile": "staggered",
+   "seed": 4242,
+   "loss": 299877827,
+   "slowest": 0.266,
+   "calls": 12274,
+   "seconds": 77.9
+  },
+  {
+   "profile": "staggered",
+   "seed": 5151,
+   "loss": 330800253,
+   "slowest": 0.282,
+   "calls": 12713,
+   "seconds": 76.7
+  },
+  {
+   "profile": "staggered",
+   "seed": 6060,
+   "loss": 195612844,
+   "slowest": 0.226,
+   "calls": 11453,
+   "seconds": 66.5
+  },
+  {
+   "profile": "interrupted",
+   "seed": 4242,
+   "loss": 358199111,
+   "slowest": 0.301,
+   "calls": 11563,
+   "seconds": 73.4
+  },
+  {
+   "profile": "interrupted",
+   "seed": 5151,
+   "loss": 349526099,
+   "slowest": 0.568,
+   "calls": 12859,
+   "seconds": 78.0
+  },
+  {
+   "profile": "interrupted",
+   "seed": 6060,
+   "loss": 207571185,
+   "slowest": 0.252,
+   "calls": 11242,
+   "seconds": 65.5
+  }
+ ]
+}
