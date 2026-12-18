@@ -95,7 +95,8 @@ Engineer (`stage-4/`):
 - Deliver WO-1..WO-9 together as the correctness delivery (one full commit hash, clean tree, D-22).
   Before delivering, play at least seeds 101 and 606 (largest) under all four profiles with no
   `WorldError` and `audit` passing, and report the slowest request.
-- **WO-10+ Objective.** Opened after the correctness delivery is accepted (§5, §6, D-98).
+- **WO-11+ Objective.** Opened after the correctness delivery is accepted (§5, §6, D-98). (Numbered
+  WO-10+ in the first version of this brief; WO-10 went to the latency finding, §8.)
 
 Inspector (`review/stage-4/`):
 
@@ -336,3 +337,33 @@ Check command (one run at a time on the machine; announce start and end in the r
   `exposure-eng-*`; inspector: ports 18090-18099, names `exposure-insp-*`, `exposure-baseline-4`.
   Remove them when done; nothing left running at the final report.
 - One check run (harness or simulator measurement) at a time; announce start and end in the room.
+
+## 8. Delivery 1 rejected: WO-10 latency under concurrent past reads
+
+Delivery 1 (`d859c74fdd890ac6e15f1a63135a1bde9f6e8c13`) was rejected by the inspector (verdict
+`review/stage-4/verdict-d859c74f.md`, committed at `4a85ce0fba59ebeb97c4fc1c2fd4e4748b1baee8`) on one
+finding; every other ledger row is met (provided check claimed stage 4, probes 1915/1916, dashboard
+152/152, 108 unit tests, 24 quarters with audit, mean score 67.9).
+
+- **Finding 1 (D-96, ledger U-34, probe U-LOAD).** After world_4 606 `interrupted` at `largest()`, 401
+  requests with 50 in flight (as_of/known reads of exposures and summary, deployments as_of, late scans
+  14 days back, amendments, a plan): 333 over 0.5 s, slowest 1.005 s (`GET /summary?as_of=98&known=119`),
+  which also breaks the spec's 1 s limit. Cold as_of/known computations queue under concurrency (first
+  known summaries median 1.448 s, max 1.733 s; first as_of exposures max 0.891 s); cached repeats and one
+  at a time are fast.
+
+- **WO-10 Latency of past reads under load (engineer).** Every request answers within 0.5 s at full
+  volume with 50 in flight, for any mix of cold `as_of`/`known` reads of exposures and summary, deployment
+  `as_of` reads, late scans, amendments and plans, including the inspector's U-LOAD and loadmix
+  workloads (`review/stage-4/probes.py`, `review/stage-4/loadmix.py`) and workloads with different
+  `as_of`/`known` pairs than those. Make each cold read cheap rather than relying on repeats of the same
+  pair: the method is the engineer's (for example: state per closed day kept when the day closes, i.e.
+  when the first request with a later day is accepted, so that a `known` read is a lookup plus the late
+  scans/flags of that window; incremental per-day aggregates for summaries; concurrent identical reads
+  computed once). No answer may change: the brute-force timeline tests, every probe and every as_of/known
+  value stay the same; durable and in the export as before. Report slowest and median per kind for
+  U-LOAD and loadmix on a fresh container (`--cpus 2 --memory 3g`), plus the 101/606 × 4-profile quarters.
+  Deliver as correctness delivery 2 with a full hash.
+- **D-100 Latency target stays 0.5 s.** The spec's limit is 1 s per request; our margin of 0.5 s (D-63,
+  D-96) holds for every request kind, because the judging machine may be slower than ours and a single
+  late answer zeroes a quarter.
