@@ -21,6 +21,16 @@ def job(kind):
         d = rng.choice(deps); pk = world.reported[d] or {}
         return ("POST", f"/deployments/{d}/scans", {"day": high - 14, "packages": [{**world.named(p), "version": v} for p, v in sorted(pk.items())]}, world.scanner)
     if kind == "amend": return ("POST", f"/advisories/{rng.choice(advs)}/amendments", {"day": high, "severity": rng.randint(0, 100)}, world.feed)
+used = set()
+def fresh(path):
+    while True:
+        a = rng.randint(0, high - 1); k = rng.randint(a, high - 1)
+        if (a, k, path) not in used:
+            used.add((a, k, path)); return {"as_of": a, "known": k}
+def rjob(kind):
+    if kind == "known": return ("GET", "/exposures", {**fresh("/exposures"), "limit": 500}, world.ops)
+    if kind == "ksum": return ("GET", "/summary", fresh("/summary"), world.ops)
+    return job(kind)
 def fire(j):
     m, p, data, tok = j
     with httpx.Client(base_url=url, timeout=10) as c:
@@ -31,8 +41,8 @@ def fire(j):
             hd["Idempotency-Key"] = f"diag-{time.monotonic_ns()}-{rng.random()}"
             r = c.post(p, json=data, headers=hd)
         return time.monotonic() - t, r.status_code
-def run(label, mix, n=300, inflight=50):
-    jobs = [job(rng.choice(mix)) for _ in range(n)]
+def run(label, mix, n=300, inflight=50, make=None):
+    jobs = [(make or job)(rng.choice(mix)) for _ in range(n)]
     t0 = time.monotonic()
     with concurrent.futures.ThreadPoolExecutor(inflight) as ex: res = list(ex.map(fire, jobs))
     ts = sorted(t for t, _ in res)
@@ -43,3 +53,7 @@ for label, mix in (("as_of exposures only", ["asof"]), ("deployments as_of only"
                    ("reads + late scans", ["asof", "dep", "late"]), ("reads + amendments", ["asof", "dep", "amend"]),
                    ("as_of exposures only, again", ["asof"]), ("one at a time: known", ["known"])):
     run(label, mix, inflight=1 if "one at a time" in label else 50, n=60 if "one at a time" in label else 300)
+# director, after D-100: pairs at random over the whole quarter, each used once (every known read cold)
+for label, mix in (("fresh random pairs: known exposures", ["known"]), ("fresh random pairs: known summary", ["ksum"]),
+                   ("fresh random pairs: all kinds", ["known", "known", "ksum", "ksum", "asof", "dep", "late", "amend"])):
+    run(label, mix, n=500, make=rjob)

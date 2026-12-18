@@ -1461,7 +1461,7 @@ def u_load(svc):
             jobs.append(("POST", f"/advisories/{rng.choice(advs)}/amendments", {"day": high, "severity": rng.randint(0, 100)}, world4.feed, "amend"))
         else:
             jobs.append(("GET", "/exposures", {"limit": 500}, world4.ops, None))
-    jobs.insert(200, ("POST", "/plans", {"day": high + 1, "slots": 20}, world4.ops, "plan"))
+    jobs.append(("POST", "/plans", {"day": high + 1, "slots": 20}, world4.ops, "plan"))  # last: it raises the highest day
 
     def fire(job):
         method, path, data, tok, _ = job
@@ -1473,11 +1473,12 @@ def u_load(svc):
             else:
                 hd["Idempotency-Key"] = f"load-{rng.random()}-{time.monotonic_ns()}"
                 r = c.post(path, json=data, headers=hd)
-            return time.monotonic() - t, r.status_code, job
+            code = r.status_code if r.status_code < 400 else f"{r.status_code} {r.json().get('error') if r.headers.get('content-type', '').startswith('application/json') else ''}"
+            return time.monotonic() - t, code, job
     with concurrent.futures.ThreadPoolExecutor(50) as ex:
         res = list(ex.map(fire, jobs))
     slow = max(res, key=lambda x: x[0])
-    bad = [(s, j[1]) for _, s, j in res if not (s == 200 or (j[0] == "POST" and s in (200, 201, 409)))]
+    bad = [(s, j[1]) for _, s, j in res if not (s == 200 or (j[0] == "POST" and (s in (200, 201) or str(s).startswith("409"))))]
     kinds = {}
     for t, s, j in res:
         k = (j[4] or j[1].split("/")[1], s)
@@ -1495,7 +1496,86 @@ def u_load(svc):
     print(f"   control: 400 GET /health with 50 in flight from the same client, slowest {max(t for t, _, _ in ctl):.3f} s", flush=True)
     check(f"{len(jobs)} requests (as_of/known reads, late scans 14 days back, amendments, a plan) with 50 in flight: "
           f"slowest {slow[0]:.3f} s ({slow[2][1]}) < 0.5 s", slow[0] < 0.5 and not bad, f"slowest {slow[0]:.3f} {slow[2][:3]}; bad {bad[:3]}")
-    check("late scans 14 days back were accepted under load", kinds.get(("late", 200), 0) > 0, f"{kinds}")
+    check("late scans 14 days back, amendments and the plan answered under load (none stale, plan 201)", kinds.get(("late", 200), 0) > 0 and not any(k[0] in ("late", "amend") and "stale_time" in str(k[1]) for k in kinds) and kinds.get(("plan", 201)) == 1, f"{kinds}")
+
+    # Variant (director, after D-100): as_of/known pairs drawn at random over the whole quarter, each pair
+    # used once in the run, so every known read is cold; all kinds mixed, 50 in flight.
+    used = {(j[2].get("as_of"), j[2].get("known"), j[1]) for j in jobs if j[0] == "GET"}
+    used |= {(a, k, "/exposures") for k, a in sample}
+
+    def fresh(path):
+        while True:
+            as_of = rng.randint(0, high - 1)
+            known = rng.randint(as_of, high - 1)          # below the highest day: the burst's writes are not in P
+            if (as_of, known, path) not in used:
+                used.add((as_of, known, path))
+                return {"as_of": as_of, "known": known}
+    rjobs = []
+    for _ in range(600):
+        kind = rng.random()
+        if kind < 0.4:
+            rjobs.append(("GET", "/exposures", {**fresh("/exposures"), "limit": 500}, world4.ops, "known-exp"))
+        elif kind < 0.65:
+            rjobs.append(("GET", "/summary", fresh("/summary"), world4.ops, "known-sum"))
+        elif kind < 0.75:
+            rjobs.append(("GET", "/exposures", {"as_of": rng.randint(0, high), "limit": 500}, world4.ops, "asof-exp"))
+        elif kind < 0.85:
+            rjobs.append(("GET", f"/deployments/{rng.choice(deps)}", {"as_of": rng.randint(0, high)}, world4.ops, "dep"))
+        elif kind < 0.93:
+            d = rng.choice(deps)
+            pk = world4.reported[d] or {}
+            body = {"day": high + 1 - 14, "packages": [{**world4.named(p), "version": v} for p, v in sorted(pk.items())]}
+            rjobs.append(("POST", f"/deployments/{d}/scans", body, world4.scanner, "late"))
+        else:
+            rjobs.append(("POST", f"/advisories/{rng.choice(advs)}/amendments", {"day": high + 1, "severity": rng.randint(0, 100)}, world4.feed, "amend"))
+    rjobs += [("POST", "/plans", {"day": high + 2, "slots": 20}, world4.ops, "plan"),  # last: they raise the highest day
+              ("POST", "/plans", {"day": high + 3, "slots": 7}, world4.ops, "plan")]
+
+    def fire_body(job):
+        method, path, data, tok, _ = job
+        with httpx.Client(base_url=svc.url, timeout=5) as c:
+            hd = {"Authorization": f"Bearer {tok}"}
+            t = time.monotonic()
+            if method == "GET":
+                r = c.get(path, params=data, headers=hd)
+            else:
+                hd["Idempotency-Key"] = f"loadr-{rng.random()}-{time.monotonic_ns()}"
+                r = c.post(path, json=data, headers=hd)
+            return time.monotonic() - t, r.status_code, job, r.content
+    with concurrent.futures.ThreadPoolExecutor(50) as ex:
+        rres = list(ex.map(fire_body, rjobs))
+    rslow = max(rres, key=lambda x: x[0])
+    rbad = [(s, j[1]) for _, s, j, _ in rres if not (s == 200 or (j[0] == "POST" and s in (200, 201, 409)))]
+    rkinds = {}
+    for _, s, j, body in rres:
+        k = (j[4], s if s < 400 else f"{s} {json.loads(body).get('error') if body[:1] == b'{' else ''}")
+        rkinds[k] = rkinds.get(k, 0) + 1
+    print(f"   random pairs statuses {rkinds}", flush=True)
+    check("random pairs: late scans 14 days back, amendments and both plans answered under load (none stale, plans 201)",
+          rkinds.get(("late", 200), 0) > 0 and not any(k[0] in ("late", "amend") and "stale_time" in str(k[1]) for k in rkinds) and rkinds.get(("plan", 201)) == 2,
+          f"{rkinds}")
+    rover = sorted(((t, j[1], j[4], j[2].get("as_of"), j[2].get("known")) for t, s, j, _ in rres if t >= 0.5), reverse=True)
+    print(f"   random pairs: {len(rover)} of {len(rres)} over 0.5 s; slowest: "
+          + "; ".join(f"{t:.3f} {k} as_of={a} known={kn}" for t, pth, k, a, kn in rover[:8]), flush=True)
+    rby = {}
+    for t, s, j, _ in rres:
+        rby.setdefault(j[4], []).append(t)
+    print("   random pairs by kind (n, median, max): " + "; ".join(
+        f"{k} {len(v)} {sorted(v)[len(v) // 2]:.3f} {max(v):.3f}" for k, v in sorted(rby.items())), flush=True)
+    check(f"random pairs over the whole quarter, each once: {len(rjobs)} requests with 50 in flight, slowest "
+          f"{rslow[0]:.3f} s ({rslow[2][4]}) < 0.5 s", rslow[0] < 0.5 and not rbad,
+          f"slowest {rslow[0]:.3f} {rslow[2][:3]}; bad {rbad[:3]}")
+    # answers given under load = the same reads one at a time afterwards (known < highest day: later writes not in P)
+    reread = [x for x in rres if x[2][4] in ("known-exp", "known-sum") and x[1] == 200]
+    reread = rng.sample(reread, min(60, len(reread)))
+    differ = []
+    for _, _, j, body in reread:
+        with httpx.Client(base_url=svc.url, timeout=5) as c:
+            r = c.get(j[1], params=j[2], headers={"Authorization": f"Bearer {j[3]}"})
+        if r.content != body:
+            differ.append((j[1], j[2]))
+    check(f"{len(reread)} known reads answered under load equal the same reads one at a time afterwards",
+          not differ, f"{differ[:3]}")
 
 
 PROBES = {"U-AMENDV": u_amendv, "U-WITHV": u_withv, "U-SINCE": u_since, "U-AMENDFX": u_amendfx, "U-LATE": u_late,
