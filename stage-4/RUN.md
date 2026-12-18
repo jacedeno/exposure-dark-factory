@@ -24,7 +24,9 @@ Stop and remove it with `docker rm -f exposure-stage-4`.
 | `app/server.py` | HTTP/1.1 transport (threaded), reads `PORT` and `DATA_DIR` |
 | `app/service.py` | routing, check order (spec §4), callers (§5), retries (§12), yanks, freezes, amendments, withdrawals, exploit flags with `since`, acceptances, late scans (14 days), `as_of` and `known` reads, export/import (§13) including stage-1, stage-2 and stage-3 exports |
 | `app/requests.py` | body validation, including a release's `requires`, an amendment's ranges in its advisory's ecosystem, and acceptances |
-| `app/state.py` | state and operations on a timeline of moments (day, order accepted): every deployment's scans and settings, every advisory's revisions and withdrawal, exposures as runs of moments (worked out again for a deployment when a late scan arrives), acceptances, and the views that read a day as known now or as known at the end of a later day |
+| `app/state.py` | state and the operations that change it: deployments' scans and settings, advisories' revisions, withdrawals and flags, exposures as runs of moments (worked out again for a deployment when a late scan arrives), acceptances, and every day kept as known now |
+| `app/timeline.py` | the timeline of moments (day, order accepted): scans, settings, advisory revisions, exposures, and how the runs of rule 2 are worked out from them |
+| `app/reading.py` | reading a day (D-96): each day's exposures and summary parts kept per deployment, and the views that read a day as known now or as known at the end of a later day (only the deployments late scans after that day touched are worked out again, once per set of scans) |
 | `app/graph.py` | requirements between the packages a deployment runs: top-level packages and `via` |
 | `app/bundles.py` | rule 3 with requirements for one deployment's upgrades together, and the exact search for a set of upgrades rule 3 allows (rule 4) |
 | `app/planner.py` | the planner (§10, §11): the decision logic behind the quarter's loss; its docstring states the policy |

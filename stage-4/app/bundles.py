@@ -84,15 +84,17 @@ class Site:
         return (bisect.bisect_right(self.state.bounds.get(package, ()), release.version),
                 release.requires, self.cost(package, release))
 
-    def distinct(self, package: Package, releases) -> list[Release]:
-        """The first release of each kind, in the order given: a set with any release of a
-        kind is a set with the first one, at the same cost."""
+    def distinct(self, package: Package, releases, most: int | None = None) -> list[Release]:
+        """The first release of each kind, in the order given (the first `most` of them): a
+        set with any release of a kind is a set with the first one, at the same cost."""
         kinds, found = set(), []
         for release in releases:
             kind = self.kind(package, release)
             if kind not in kinds:
                 kinds.add(kind)
                 found.append(release)
+                if len(found) == most:
+                    break
         return found
 
     def opens(self, package: Package, release: Release) -> int:

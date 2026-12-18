@@ -29,9 +29,17 @@ def inside(v: Version, ranges: list[Range]) -> bool:
                for introduced, fixed in ranges)
 
 
+def days_to_fix(severity: int) -> int:
+    """How many days after it opens an exposure of `severity` is due (spec §9)."""
+    for floor, days in FIX_BANDS:
+        if severity >= floor:
+            return days
+    raise ValueError(f"severity {severity} is below every band")
+
+
 def fix_by(opened_day: int, severity: int) -> int:
     """The fix-by day of an exposure opened on `opened_day` (spec §9)."""
-    return opened_day + next(days for floor, days in FIX_BANDS if severity >= floor)
+    return opened_day + days_to_fix(severity)
 
 
 def weight(criticality: int, severity: int, exploited_day: int | None, day: int,

@@ -238,7 +238,11 @@ class Plan:  # pylint: disable=too-many-instance-attributes
             closing = [r for r in reversed(site.options(package))
                        if self.gains.closes(exposures, package, r)]
             closing.sort(key=lambda r, p=package: -self.gains.gain(deployment_id, p, r))
-            for tried in ([[r] for r in site.distinct(package, closing)[:starts]]
+            if not starts:          # a start dearer than the budget finds nothing: skip it
+                closing = [r for r in closing if site.cost(package, r) <= budget]
+                if not closing:
+                    continue
+            for tried in ([[r] for r in site.distinct(package, closing, starts)]
                           if starts else [closing]):
                 result = site.find(package, tried, budget, look=look)
                 if result is not None:
@@ -284,6 +288,8 @@ class Gains:
         self._gains: dict[tuple[str, Package, tuple], int] = {}
         self._covering: dict[tuple[Package, tuple], frozenset[str]] = {}
         self._horizons: dict[str, int] = {}
+        self._weights: dict[tuple[str, Package], list[tuple[str, int]]] = {}
+        self._opening: dict[tuple[str, int, int], int] = {}
 
     def exposed(self, deployment_id: str) -> dict[Package, list]:
         """The deployment's open exposures by package, in package order."""
@@ -329,22 +335,43 @@ class Gains:
         return found
 
     def _gain(self, deployment_id: str, package: Package, release: Release) -> int:
+        days = self._horizon(deployment_id)
+        criticality = self.state.deployments[deployment_id].criticality
+        weights = self._held_weights(deployment_id, package)
+        inside = self.covering(package, release.version)
+        gain = sum(weight for advisory_id, weight in weights if advisory_id not in inside)
+        for advisory_id in inside - {a for a, _ in weights}:            # would open
+            key = (advisory_id, criticality, days)
+            found = self._opening.get(key)
+            if found is None:
+                advisory = self.state.advisories[advisory_id]
+                found = self._opening[key] = horizon_weight(
+                    advisory, criticality, rules.fix_by(self.day, advisory.severity), self.day,
+                    days)
+            gain -= found
+        return gain
+
+    def _horizon(self, deployment_id: str) -> int:
         days = self._horizons.get(deployment_id)
         if days is None:
             days = self._horizons[deployment_id] = horizon(self.state, deployment_id,
                                                            self.day)
-        criticality = self.state.deployments[deployment_id].criticality
-        exposures = self.exposed(deployment_id).get(package, [])
-        inside = self.covering(package, release.version)
-        gain = sum(horizon_weight(self.state.advisories[e.advisory_id], criticality,
-                                  self.state.due(e, self.day), self.day, days,
-                                  self.state.accepted_until(e.key, self.day))
-                   for e in exposures if e.advisory_id not in inside)
-        for advisory_id in inside - {e.advisory_id for e in exposures}:   # would open
-            advisory = self.state.advisories[advisory_id]
-            gain -= horizon_weight(advisory, criticality,
-                                   rules.fix_by(self.day, advisory.severity), self.day, days)
-        return gain
+        return days
+
+    def _held_weights(self, deployment_id: str, package: Package) -> list[tuple[str, int]]:
+        """The deployment's open exposures of the package and the weight each carries over
+        the horizon."""
+        key = (deployment_id, package)
+        found = self._weights.get(key)
+        if found is None:
+            state, days = self.state, self._horizon(deployment_id)
+            criticality = state.deployments[deployment_id].criticality
+            found = self._weights[key] = [
+                (e.advisory_id, horizon_weight(state.advisories[e.advisory_id], criticality,
+                                               state.due(e, self.day), self.day, days,
+                                               state.accepted_until(e.key, self.day)))
+                for e in self.exposed(deployment_id).get(package, [])]
+        return found
 
 
 def horizon_weight(advisory: Advisory, criticality: int, due: int, day: int,  # pylint: disable=too-many-arguments,too-many-positional-arguments
