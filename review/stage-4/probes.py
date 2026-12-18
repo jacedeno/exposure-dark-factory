@@ -1208,6 +1208,58 @@ def u_hist(svc, seeds=(61, 62, 63)):
         expect(f"seed {seed}: known above the highest day -> 422", svc.get("/summary", OPS, as_of="0", known=str(h.highest + 1)), 422, "validation_failed")
 
 
+class History4I(History4):
+    """History4 with reads between the writes (WO-10 caches): after about half of the accepted
+    requests, the current exposures and summary and a random past day (sometimes with `known`)
+    are read and compared with the model at that point, so every kept day is read before the
+    next write that could change it."""
+
+    def __init__(self, svc, seed, **kw):
+        super().__init__(svc, seed, **kw)
+        self.spot_rng = random.Random(seed * 31)
+        self.spots, self.spot_wrong = 0, []
+
+    def send(self, path, tok, body, want, kind=None, data=None, record=False):
+        s, js = super().send(path, tok, body, want, kind, data, record)
+        if s in (200, 201) and self.spot_rng.random() < 0.5:
+            self.spot(f"after {kind or path} day {body.get('day')}")
+        return s, js
+
+    def spot(self, label):
+        rng = self.spot_rng
+        picks = [(None, None), (self.highest, None)]
+        day = rng.randint(0, self.highest)
+        picks.append((day, None))
+        picks.append((day, rng.randint(day, self.highest)))
+        if self.highest:
+            day = rng.randint(max(0, self.highest - 3), self.highest)
+            picks.append((day, rng.randint(day, self.highest)))
+        for as_of, known in picks:
+            params = {} if as_of is None else {"as_of": as_of} if known is None else {"as_of": as_of, "known": known}
+            want, wsum = self.read(as_of, known)
+            self.spots += 1
+            try:
+                got = exps(self.svc, limit=500, **params)
+            except AssertionError as e:
+                self.spot_wrong.append(f"{label} {params}: {e}")
+                continue
+            if got != want:
+                self.spot_wrong.append(f"{label} {params}: exposures differ ({len(got)} vs {len(want)}); service-only "
+                                       f"{[r for r in got if r not in want][:1]}; model-only {[r for r in want if r not in got][:1]}")
+            sj = self.svc.get("/summary", OPS, **{k: str(v) for k, v in params.items()})
+            if sj != (200, wsum):
+                self.spot_wrong.append(f"{label} {params}: summary {sj} vs model {wsum}")
+
+
+def u_histi(svc, seeds=(81, 82)):
+    for seed in seeds:
+        h = History4I(svc, seed, days=24).run()
+        check(f"seed {seed} interleaved: every request answered as modelled", not h.violations, "; ".join(h.violations[:4]))
+        check(f"seed {seed} interleaved: {h.spots} reads between writes (current, as_of, known) equal the model at that point",
+              not h.spot_wrong, "; ".join(h.spot_wrong[:3]))
+        h.compare(f"seed {seed} interleaved, at the end", knowns=1, deep=False)
+
+
 # ---- U-DUR4 / U-XFER4: hard kill, export/import (U-32, U-33, U-35) -------------------------------
 
 def wait_healthy(svc, limit=90):
@@ -1455,13 +1507,13 @@ def u_load(svc):
         elif kind < 0.9:
             d = rng.choice(deps)
             pk = world4.reported[d] or {}
-            body = {"day": high - 14, "packages": [{**world4.named(p), "version": v} for p, v in sorted(pk.items())]}
+            body = {"day": high + 1 - 14, "packages": [{**world4.named(p), "version": v} for p, v in sorted(pk.items())]}
             jobs.append(("POST", f"/deployments/{d}/scans", body, world4.scanner, "late"))
         elif kind < 0.97:
-            jobs.append(("POST", f"/advisories/{rng.choice(advs)}/amendments", {"day": high, "severity": rng.randint(0, 100)}, world4.feed, "amend"))
+            jobs.append(("POST", f"/advisories/{rng.choice(advs)}/amendments", {"day": high + 1, "severity": rng.randint(0, 100)}, world4.feed, "amend"))
         else:
             jobs.append(("GET", "/exposures", {"limit": 500}, world4.ops, None))
-    jobs.append(("POST", "/plans", {"day": high + 1, "slots": 20}, world4.ops, "plan"))  # last: it raises the highest day
+    jobs.insert(200, ("POST", "/plans", {"day": high + 1, "slots": 20}, world4.ops, "plan"))  # writes dated so any order is valid
 
     def fire(job):
         method, path, data, tok, _ = job
@@ -1524,12 +1576,14 @@ def u_load(svc):
         elif kind < 0.93:
             d = rng.choice(deps)
             pk = world4.reported[d] or {}
-            body = {"day": high + 1 - 14, "packages": [{**world4.named(p), "version": v} for p, v in sorted(pk.items())]}
+            body = {"day": high + 2 - 14, "packages": [{**world4.named(p), "version": v} for p, v in sorted(pk.items())]}
             rjobs.append(("POST", f"/deployments/{d}/scans", body, world4.scanner, "late"))
         else:
-            rjobs.append(("POST", f"/advisories/{rng.choice(advs)}/amendments", {"day": high + 1, "severity": rng.randint(0, 100)}, world4.feed, "amend"))
-    rjobs += [("POST", "/plans", {"day": high + 2, "slots": 20}, world4.ops, "plan"),  # last: they raise the highest day
-              ("POST", "/plans", {"day": high + 3, "slots": 7}, world4.ops, "plan")]
+            rjobs.append(("POST", f"/advisories/{rng.choice(advs)}/amendments", {"day": high + 2, "severity": rng.randint(0, 100)}, world4.feed, "amend"))
+    # one plan in the middle, on day high + 2: the writes are dated so that they are neither stale nor
+    # refused whichever of them the service accepts first (amendments on high + 2, late scans on
+    # high + 2 - 14, within 14 days of high + 1 and of high + 2)
+    rjobs.insert(300, ("POST", "/plans", {"day": high + 2, "slots": 20}, world4.ops, "plan"))
 
     def fire_body(job):
         method, path, data, tok, _ = job
@@ -1551,8 +1605,8 @@ def u_load(svc):
         k = (j[4], s if s < 400 else f"{s} {json.loads(body).get('error') if body[:1] == b'{' else ''}")
         rkinds[k] = rkinds.get(k, 0) + 1
     print(f"   random pairs statuses {rkinds}", flush=True)
-    check("random pairs: late scans 14 days back, amendments and both plans answered under load (none stale, plans 201)",
-          rkinds.get(("late", 200), 0) > 0 and not any(k[0] in ("late", "amend") and "stale_time" in str(k[1]) for k in rkinds) and rkinds.get(("plan", 201)) == 2,
+    check("random pairs: late scans 14 days back, amendments and the plan answered under load (none stale, plan 201)",
+          rkinds.get(("late", 200), 0) > 0 and not any(k[0] in ("late", "amend") and "stale_time" in str(k[1]) for k in rkinds) and rkinds.get(("plan", 201)) == 1,
           f"{rkinds}")
     rover = sorted(((t, j[1], j[4], j[2].get("as_of"), j[2].get("known")) for t, s, j, _ in rres if t >= 0.5), reverse=True)
     print(f"   random pairs: {len(rover)} of {len(rres)} over 0.5 s; slowest: "
@@ -1580,7 +1634,7 @@ def u_load(svc):
 
 PROBES = {"U-AMENDV": u_amendv, "U-WITHV": u_withv, "U-SINCE": u_since, "U-AMENDFX": u_amendfx, "U-LATE": u_late,
           "U-KNOWNV": u_knownv, "U-KNOWN": u_known, "U-ACCV": u_accv, "U-ACCFX": u_accfx, "U-RULE4ACC": u_rule4acc,
-          "U-HIST": u_hist, "U-XFER4": u_xfer4}
+          "U-HIST": u_hist, "U-HISTI": u_histi, "U-XFER4": u_xfer4}
 SPECIAL = ["U-DUR4", "U-S3IMPORT", "U-S12IMPORT", "U-LOAD"]
 
 

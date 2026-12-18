@@ -1,0 +1,17 @@
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "standard", "seed": 4242, "loss": 84461395, "slowest": 0.066, "calls": 11173, "seconds": 57.6, "baseline": 236621279, "score": 64.3}
+{"profile": "standard", "seed": 5151, "loss": 92949940, "slowest": 0.098, "calls": 11051, "seconds": 57.2, "baseline": 217376250, "score": 57.2}
+{"profile": "standard", "seed": 6060, "loss": 48768585, "slowest": 0.034, "calls": 10344, "seconds": 49.9, "baseline": 123341385, "score": 60.5}
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "shared", "seed": 4242, "loss": 119988396, "slowest": 0.102, "calls": 11437, "seconds": 58.9, "baseline": 332305768, "score": 63.9}
+{"profile": "shared", "seed": 5151, "loss": 94903058, "slowest": 0.15, "calls": 11584, "seconds": 60.8, "baseline": 328955521, "score": 71.2}
+{"profile": "shared", "seed": 6060, "loss": 49974638, "slowest": 0.052, "calls": 10572, "seconds": 51.6, "baseline": 192015342, "score": 74.0}
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "staggered", "seed": 4242, "loss": 84159635, "slowest": 0.056, "calls": 11392, "seconds": 58.4, "baseline": 299877827, "score": 71.9}
+{"profile": "staggered", "seed": 5151, "loss": 92140947, "slowest": 0.119, "calls": 11565, "seconds": 60.6, "baseline": 330800253, "score": 72.1}
+{"profile": "staggered", "seed": 6060, "loss": 50602702, "slowest": 0.038, "calls": 10727, "seconds": 52.2, "baseline": 195612844, "score": 74.1}
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "interrupted", "seed": 4242, "loss": 138502177, "slowest": 0.121, "calls": 11163, "seconds": 57.6, "baseline": 358199111, "score": 61.3}
+{"profile": "interrupted", "seed": 5151, "loss": 110451339, "slowest": 0.162, "calls": 11403, "seconds": 60.4, "baseline": 349526099, "score": 68.4}
+{"profile": "interrupted", "seed": 6060, "loss": 63900288, "slowest": 0.056, "calls": 10456, "seconds": 50.6, "baseline": 207571185, "score": 69.2}
+{"quarters": 12, "broken": [], "slowest": 0.162, "seconds": 675.8, "mean_loss_standard": 75393306.7, "mean_score_standard": 60.7, "mean_loss_shared": 88288697.3, "mean_score_shared": 69.7, "mean_loss_staggered": 75634428.0, "mean_score_staggered": 72.7, "mean_loss_interrupted": 104284601.3, "mean_score_interrupted": 66.3, "mean_loss_all": 85900258.3, "mean_score_all": 67.3}

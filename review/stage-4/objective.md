@@ -113,3 +113,18 @@ Untuned seeds 4242, 5151, 6060:
 | staggered | 84,159,635 (71.9) | 92,140,947 (72.1) | 50,602,702 (74.1) | 75,634,428.0 | 72.7 |
 | interrupted | 138,502,177 (61.3) | 110,451,339 (68.4) | 63,900,288 (69.2) | 104,284,601.3 | 66.3 |
 | all |  |  |  | 85,900,258.3 | 67.3 |
+
+### Delivery 2 (`ddcc47d88ba6e22265344480e8ccd6de15b33fd5`, correctness, WO-10) — 2026-12-18 — **accepted**
+
+All 24 quarters and the 12 untuned quarters played on fresh containers (`--cpus 2 --memory 3g`): no
+WorldError, `audit` passing, slowest request 0.311 s (fixed) and 0.162 s (untuned). **Every loss equals
+delivery 1's quarter for quarter** (36 of 36 compared: `d2-objective.json`, `d2-extra-objective.json`
+against `d1-objective.json`, `d1-extra-objective.json`), so the tables of delivery 1 above hold unchanged:
+
+| | Mean loss | Mean score |
+|---|---|---|
+| 24 quarters | 164,065,840.5 | 67.9 (standard 60.1, shared 71.7, staggered 71.5, interrupted 68.2) |
+| 12 untuned | 85,900,258.3 | 67.3 |
+| baseline-4, 24 quarters | 530,330,230.0 | — |
+
+This is the **last accepted measurement** for brief §5 (objective deliveries are compared with it).
