@@ -66,6 +66,21 @@ never from the engineer's code.
 | U-46 | Dashboard contract unchanged (stage-2 R-29..R-35, R-45), title not naming stage 3; state column follows the record (D-91, brief §4.7) | DASH |  D1: met — dash 152/152 · D2 `ddcc47d8`: met — dash 152/152 |
 | U-47 | After the correctness delivery: objective work confined to the planner and what it reads; folder frozen at the last accepted commit; rejected objective delivery reverted with a new commit (D-98) | READ (`git diff <last accepted>..<delivery> --stat`), full probe set re-run |  D1: n/a (objective phase) · D2 `ddcc47d8`: n/a (objective phase) |
 
+## WO-11 (objective round, brief §9, D-101): compared with delivery 2 `ddcc47d8`, the last accepted
+
+| # | Requirement (source) | How checked | Evidence |
+|---|---|---|---|
+| O-01 | Diff from `ddcc47d8` confined to `stage-4/app/planner.py`, `stage-4/app/bundles.py`, what they need to read, their unit tests (and docs describing them); engineer identity, no trailers (§9) | READ (`git diff --stat ddcc47d8..<commit>`, every hunk outside the planner read) | |
+| O-02 | Every other answer unchanged: records, via, as_of, known, exposures, summary, acceptances, idempotency, persistence, import/export, dashboard (§9) | PROBES (full set incl. U-HIST, U-HISTI, U-XFER4, U-DUR4, U-S3IMPORT, regression), DASH | |
+| O-03 | Rules 3 (requirements) and 4 (sets, accepted not counted, exact), slots, freezes, yanks on every plan (§9, D-64..D-67, D-92, D-33, D-35, D-37/38) | PROBES (U-HIST/U-HISTI own model, U-RULE4ACC, T-/Q- rule probes), SIM (world plan checks on 36 quarters) | |
+| O-04 | Plans deterministic and replayed from the log (D-97) | PROBES (U-XFER4 same plan after export/import, U-DUR4, key replays) | |
+| O-05 | Slowest request < 0.5 s on every 606 quarter and on U-LOAD incl. plans (D-96/D-100) | SIM (per-quarter slowest), PROBES U-LOAD both bursts on a fresh container, loadmix | |
+| O-06 | No WorldError, audit passes on all 24; provided check `claimed stage: 4`; unit tests pass (§9) | SIM, HARNESS isolated, TESTS | |
+| O-07 | No quarter worse than baseline-4; overall mean loss of the 24 < 164,065,840.5; no profile mean > 2 % worse than delivery 2's (standard ≤ 152,012,668.4, shared ≤ 163,031,604.4, staggered ≤ 160,110,859.1, interrupted ≤ 194,233,497.5) (§9) | SIM (24 quarters, quarter-for-quarter table vs delivery 2 and baseline-4 in `objective.md`) | |
+| O-08 | 12 untuned quarters reported (not a target; tuning on 4242/5151/6060 forbidden) and compared with delivery 2's 85,900,258.3 (§9) | SIM; READ (no untuned seeds or check data in the code or the tuning notes) | |
+| O-09 | Planner uses only what the service was told (failed-upgrade evidence from its own plans and scans), no seed/profile/simulator knowledge (§9, mandate) | READ | |
+| O-10 | If rejected: stage-4 restored to `ddcc47d8` by a new revert commit, then frozen (D-101) | READ (`git diff ddcc47d8 <revert>` empty in `stage-4/`) | |
+
 ## Stage 3, 2 and 1 rows carried forward (regression)
 
 Every row of `review/stage-3/ledger.md` (T-04..T-31, T-42) and through it every row of
