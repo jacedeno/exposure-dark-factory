@@ -1,0 +1,15 @@
+{
+  "workspace": "/home/geekendzone/band-work/exposure",
+  "sessions": 12,
+  "models": {
+    "claude-opus-5-5": {
+      "input": 3768,
+      "cache_write": 5331119,
+      "cache_read": 293677127,
+      "output": 1497214,
+      "first": "2026-12-15T23:05:58.622Z",
+      "last": "2026-12-18T14:07:17.348Z",
+      "sessions": 12
+    }
+  }
+}

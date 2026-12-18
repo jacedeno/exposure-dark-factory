@@ -1,7 +1,7 @@
 # Factory
 
 A three-seat software factory for Band Desktop. The owner writes one dispatch; a director plans
-and rules, an engineer builds, a inspector checks independently, and the band works through the
+and rules, an engineer builds, an inspector checks independently, and the band works through the
 job increment by increment without the owner until the director's final report.
 
 Nothing in the mandates, the team guidelines or the tooling names a particular problem. Everything
@@ -100,11 +100,66 @@ has its header and names nothing from a given problem's vocabulary; `factory-new
   that owns them, so the history shows who did what and every code commit traces to a work order.
 - **One check run at a time.** Parallel container checks overload a workstation and time out.
 
+
 ## Measured
 
-To be filled from `factory-report` after the submitted run: delivery time per increment and in
-total, model spend per seat, commits per seat, deliveries and rejections per increment.
+The run judged here is `exposure`: four stages, one room each, seats on Claude Opus 5.5 (effort
+high) through one Claude subscription, on one workstation (Fedora, Docker, Band Desktop 0.4.18).
+
+| Stage | Dispatch → freeze | Deliveries | Rejections | Commits (director / engineer / inspector) | Mean score | Slowest request |
+|---|---|---|---|---|---|---|
+| 1 | 66 min | 2 | 0 | 4 / 4 / 5 | 51.6 | 0.033 s |
+| 2 | 102 min | 2 | 0 | 4 / 9 / 5 | 62.5 | 0.038 s |
+| 3 | 278 min | 2 | 0 | 3 / 10 / 4 | 73.8 | 0.332 s |
+| 4 | 606 min | 3 | 1 | 5 / 6 / 12 | 70.6 | 0.335 s, 50 in flight |
+| **Total** | **1,052 min** | **9** | **1** | **16 / 29 / 26** | | |
+
+- **Score:** the inspector's measurement of the planner against its own build of the spec's
+  starting policy, on the brief's fixed quarters, in fresh containers limited to 2 CPUs and 3 GB.
+  Stages 3 and 4 cover every world profile of their stage (three, then four).
+- **Spend:** from `usage.json` (12 sessions: 3 seats × 4 rooms), Opus 5.5 used:
+
+  | Tokens | Count |
+  |---|---|
+  | uncached input | 3,768 |
+  | cache writes | 5.33M |
+  | cache reads | 293.7M |
+  | output | 1.50M |
+
+  At list prices, with 5-minute cache writes, that is about **$115**: $59 cache reads, $30 output,
+  $27 cache writes. The seats ran on a flat-rate subscription, so this is the equivalent API price,
+  not a bill.
+- **Where the time went:** it grows with the work, not with stalls.
+  - Each review builds a clean clone and starts the frozen services of earlier stages for the
+    import checks.
+  - It then plays every objective quarter twice, once for the engineer's numbers and once for the
+    inspector's.
+  - In stage 4 that is 36 quarters over four profiles, plus two load bursts.
+  - Stage 4's one rejection added about two and a half hours.
+- **Organizer harness, fresh clone, isolated mode:** `stage-1/` to `stage-4/` each claim their
+  own stage.
 
 ## What we tried that failed
 
-To be filled: what the rehearsals of this factory showed and what was changed because of it.
+- **Small open-weight seats.** The first plan was three Qwen3.8-27B seats through OpenRouter. On a
+  toy staged task they passed all four stages for $3.69, but the toy was small. When the event
+  dropped its small-model category, Exposure's size and its planning objective made Opus 5.5 the
+  choice. The factory still supports both: the mandate's `Provider:` line picks the runtime.
+- **A typed handle that notified nobody.** In the toy rehearsal a verdict typed `@lead` in its text
+  but mentioned only `@maker`, and the stage stalled for 40 minutes. The team guidelines now say
+  that every addressed seat goes in the mention list and is checked after posting, and that
+  deliveries and verdicts mention both other seats. No judged stage stalled.
+- **Band's daemon leaked `PYTHONHOME`/`PYTHONPATH`** into the seats, and the system Python failed
+  to start. The seat wrappers unset both.
+- **Parallel container checks** on one workstation timed out. The guidelines allow one check run
+  at a time.
+- **Plan latency in practice.** In the stage-1 practice run, the inspector rejected two of six
+  deliveries on plan latency. In the judged run, every brief states the latency budget
+  as a numbered decision before any code is written (stage 4: D-96).
+- **In the judged run:**
+  - Stage 4's first delivery queued cold reads of past days under 50 concurrent requests, and the
+    inspector rejected it (333 of 401 requests over 0.5 s). The fix kept each closed day as known
+    now and patched only what late scans touch.
+  - A stage-3 inspector process was left running and was found and stopped in stage 4.
+  - The inspector's first load probe placed its plan mid-burst, so some writes were refused as
+    stale. It was fixed before delivery 2 was judged.
