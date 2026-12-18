@@ -316,61 +316,92 @@ class State:
         closed_day or None], worked out moment by moment from the requests with a sequence
         below `cutoff` (all of them when None): the deployment runs its last scan up to the
         moment, each advisory has its last revision up to the moment, none before its
-        publication or from its withdrawal on."""
-        if cutoff is None and did in self.inst_cache:
-            return self.inst_cache[did]
-        scans = [s for s in self.scans.get(did, ()) if cutoff is None or s[1] < cutoff]
-        out = []
-        if scans:
-            moments = [(d, q, 0, pk) for d, q, pk in scans]
-            keys = set()
-            for s in scans:
-                keys.update(s[2])
-            for key in keys:
-                for aid in self.by_package.get(key, ()):
-                    for d, q, bounds, _ in self.revs[aid]:
-                        if cutoff is None or q < cutoff:
-                            moments.append((d, q, 1, (aid, bounds)))
-                    g = self.gone.get(aid)
-                    if g is not None and (cutoff is None or g[1] < cutoff):
-                        moments.append((g[0], g[1], 1, (aid, None)))
-            moments.sort(key=lambda m: (m[0], m[1]))
-            cover, held, running = {}, {}, None
-            for day, _, kind, data in moments:
-                if kind == 0:
-                    prev, running = running or {}, data
-                    check = []
-                    for k in set(prev) | set(running):
-                        if prev.get(k) != running.get(k):
-                            check += [a for a in self.by_package.get(k, ()) if a in cover]
-                else:
-                    aid, bounds = data
-                    cover[aid] = bounds
-                    if running is None:
-                        continue
-                    check = [aid]
-                for aid in check:
-                    adv = self.advisories[aid]
-                    key = (adv["ecosystem"], adv["package"])
-                    text, bounds = running.get(key), cover.get(aid)
-                    holds = text is not None and bounds is not None and any(
-                        within(ver(key[0], text), lo, hi) for lo, hi in bounds)
-                    inst = held.get(aid)
-                    if holds and inst is None:
-                        inst = [aid, key, day, None]
-                        held[aid] = inst
-                        out.append(inst)
-                    elif not holds and inst is not None:
-                        inst[3] = day
-                        del held[aid]
+        publication or from its withdrawal on. Over the whole log the walk is kept and moved
+        on by each later moment (`advance`); a late scan makes it start again."""
         if cutoff is None:
-            self.inst_cache[did] = out
-        return out
+            st = self.inst_cache.get(did)
+            if st is None:
+                st = self.inst_cache[did] = self.walk(did, None)
+            return st["out"]
+        return self.walk(did, cutoff)["out"]
 
-    def forget(self, key):
-        """An advisory on `key` changed: instances of every deployment that ran it."""
-        for did in self.ever_ran.get(key, ()):
-            self.inst_cache.pop(did, None)
+    def walk(self, did, cutoff):
+        scans = [s for s in self.scans.get(did, ()) if cutoff is None or s[1] < cutoff]
+        st = {"out": [], "cover": {}, "held": {}, "running": None, "keys": set(), "last": (-1, 0)}
+        if not scans:
+            return st
+        moments = [(d, q, 0, pk) for d, q, pk in scans]
+        keys = st["keys"]
+        for s in scans:
+            keys.update(s[2])
+        for key in keys:
+            for aid in self.by_package.get(key, ()):
+                for d, q, bounds, _ in self.revs[aid]:
+                    if cutoff is None or q < cutoff:
+                        moments.append((d, q, 1, (aid, bounds)))
+                g = self.gone.get(aid)
+                if g is not None and (cutoff is None or g[1] < cutoff):
+                    moments.append((g[0], g[1], 1, (aid, None)))
+        moments.sort(key=lambda m: (m[0], m[1]))
+        for day, seq, kind, data in moments:
+            self.step(st, day, seq, kind, data)
+        return st
+
+    def step(self, st, day, seq, kind, data):
+        """Move a walk on by one moment: a scan (kind 0, packages) or a revision of one
+        advisory (kind 1, (advisory, bounds or None))."""
+        st["last"] = (day, seq)
+        cover, held = st["cover"], st["held"]
+        if kind == 0:
+            prev, running = st["running"] or {}, data
+            st["running"] = running
+            for k in running:
+                if k not in st["keys"]:       # a package first run now: its advisories as they are
+                    st["keys"].add(k)
+                    for aid in self.by_package.get(k, ()):
+                        cover[aid] = None if aid in self.gone else self.revs[aid][-1][2]
+            check = []
+            for k in set(prev) | set(running):
+                if prev.get(k) != running.get(k):
+                    check += [a for a in self.by_package.get(k, ()) if a in cover]
+        else:
+            aid, bounds = data
+            cover[aid] = bounds
+            if st["running"] is None:
+                return
+            check = [aid]
+        running, out = st["running"], st["out"]
+        for aid in check:
+            adv = self.advisories[aid]
+            key = (adv["ecosystem"], adv["package"])
+            text, bounds = running.get(key), cover.get(aid)
+            holds = text is not None and bounds is not None and any(
+                within(ver(key[0], text), lo, hi) for lo, hi in bounds)
+            inst = held.get(aid)
+            if holds and inst is None:
+                inst = [aid, key, day, None]
+                held[aid] = inst
+                out.append(inst)
+            elif not holds and inst is not None:
+                inst[3] = day
+                del held[aid]
+
+    def advance(self, did, day, seq, kind, data):
+        """A new moment for a deployment: move its kept walk on, or drop it when the moment is
+        not the latest (a late scan)."""
+        st = self.inst_cache.get(did)
+        if st is None:
+            return
+        if (day, seq) > st["last"]:
+            self.step(st, day, seq, kind, data)
+        else:
+            del self.inst_cache[did]
+
+    def forget(self, aid, day, bounds):
+        """An advisory changed at the latest moment: every deployment that ran its package."""
+        adv = self.advisories[aid]
+        for did in self.ever_ran.get((adv["ecosystem"], adv["package"]), ()):
+            self.advance(did, day, self.seq, 1, (aid, bounds))
 
     def open_now(self, did, aid):
         return any(i[0] == aid and i[3] is None for i in self.instances(did))
@@ -553,6 +584,7 @@ class State:
         moves = {}                # did -> {(eco, pkg): key}
         upgrades, groups = [], set()
         used = 0
+        memo = {}
 
         def base(did):
             if did not in bases:
@@ -599,8 +631,13 @@ class State:
                 if attempt in tried:
                     continue
                 tried.add(attempt)
-                found = self.smallest(base(did), moves.get(did, {}), (eco, pkg),
-                                      [v for v, _ in close], slots - used, cost)
+                mine = moves.get(did, {})
+                # the search depends only on these (groups only grow within a plan)
+                memo_key = (attempt, frozenset(mine.items()), slots - used, len(groups))
+                if memo_key not in memo:
+                    memo[memo_key] = self.smallest(base(did), mine, (eco, pkg),
+                                                   [v for v, _ in close], slots - used, cost)
+                found = memo[memo_key]
                 if found:
                     add(did, found)
                     break
@@ -832,7 +869,7 @@ class State:
         self.advisories[aid] = adv
         self.revs[aid] = [(b["day"], self.seq, checked, b["severity"])]
         self.by_package.setdefault((eco, pkg), []).append(aid)
-        self.forget((eco, pkg))
+        self.forget(aid, b["day"], checked)
         return 201, {"advisory": adv}
 
     def p_amend(self, b, aid, validate_only=False, checked=None, caller=None):
@@ -859,7 +896,7 @@ class State:
         last = self.revs[aid][-1]
         self.revs[aid].append((b["day"], self.seq, checked if checked is not None else last[2],
                                adv["severity"]))
-        self.forget((adv["ecosystem"], adv["package"]))
+        self.forget(aid, b["day"], self.revs[aid][-1][2])
         return 200, {"advisory": adv}
 
     def p_withdraw(self, b, aid, validate_only=False, checked=None, caller=None):
@@ -872,7 +909,7 @@ class State:
             raise Fail(409, "withdrawn", "advisory withdrawn")
         self.gone[aid] = (b["day"], self.seq)
         adv["withdrawn_day"] = b["day"]
-        self.forget((adv["ecosystem"], adv["package"]))
+        self.forget(aid, b["day"], None)
         return 200, {"advisory": adv}
 
     def p_exploited(self, b, aid, validate_only=False, checked=None, caller=None):
@@ -922,7 +959,7 @@ class State:
             self.ever_ran.setdefault(k, set()).add(did)
         dep["packages"] = history[-1][2]
         dep["last_scan_day"] = history[-1][0]
-        self.inst_cache.pop(did, None)
+        self.advance(did, b["day"], self.seq, 0, packages)
         return 200, {"deployment": self.show_dep(dep)}
 
     def p_change(self, b, did, validate_only=False, checked=None, caller=None):

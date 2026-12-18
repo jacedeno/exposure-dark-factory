@@ -7,3 +7,49 @@ grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version inf
 {"profile": "standard", "seed": 606, "loss": 1160478915, "slowest": 0.759, "calls": 36487, "seconds": 287.7}
 grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
 {"profile": "shared", "seed": 101, "loss": 308743487, "slowest": 0.273, "calls": 12653, "seconds": 81.4}
+{"profile": "shared", "seed": 202, "loss": 345994718, "slowest": 0.32, "calls": 13179, "seconds": 85.9}
+{"profile": "shared", "seed": 303, "loss": 244070684, "slowest": 0.261, "calls": 12398, "seconds": 78.5}
+{"profile": "shared", "seed": 404, "loss": 481832035, "slowest": 0.309, "calls": 13025, "seconds": 85.0}
+{"profile": "shared", "seed": 505, "loss": 286609390, "slowest": 0.254, "calls": 12849, "seconds": 77.0}
+Traceback (most recent call last):
+  File "/home/geekendzone/band-work/exposure/review/stage-4/measure.py", line 29, in play
+    r = p.play()
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_1.py", line 656, in play
+    self.step()
+    ~~~~~~~~~^^
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_4.py", line 348, in step
+    return world_1.World.step(self)
+           ~~~~~~~~~~~~~~~~~~^^^^^^
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_1.py", line 618, in step
+    self.plan(events["slots"])
+    ~~~~~~~~~^^^^^^^^^^^^^^^^^
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_1.py", line 706, in plan
+    answer = self.send("/plans", self.ops, {"day": self.day, "slots": slots}, 201)
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_4.py", line 129, in send
+    return super().send(path, token, body, *expected)
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_1.py", line 496, in send
+    status, answer = self.service.post(path, token, body, key)
+                     ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_1.py", line 389, in post
+    resp = self._timed("POST", path, json=body, headers={
+        "Authorization": f"Bearer {token}", "Idempotency-Key": key})
+  File "/home/geekendzone/repos/starfield-buildathon-2026/challenges/exposure/test/world_1.py", line 374, in _timed
+    raise WorldError(f"{method} {path}: no response within {self.limit:g} s") from None
+world_1.WorldError: POST /plans: no response within 1 s
+{"profile": "shared", "seed": 606, "loss": null, "broke": "WorldError: POST /plans: no response within 1 s", "slowest": 0.788, "seconds": 218.9}
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "staggered", "seed": 101, "loss": 302494536, "slowest": 0.267, "calls": 12711, "seconds": 81.6}
+{"profile": "staggered", "seed": 202, "loss": 348323270, "slowest": 0.269, "calls": 13190, "seconds": 85.1}
+{"profile": "staggered", "seed": 303, "loss": 241921492, "slowest": 0.272, "calls": 12581, "seconds": 79.1}
+{"profile": "staggered", "seed": 404, "loss": 476461354, "slowest": 0.294, "calls": 13149, "seconds": 85.7}
+{"profile": "staggered", "seed": 505, "loss": 263056341, "slowest": 0.249, "calls": 12765, "seconds": 75.9}
+{"profile": "staggered", "seed": 606, "loss": 1700323980, "slowest": 0.774, "calls": 38153, "seconds": 302.6}
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "interrupted", "seed": 101, "loss": 330483372, "slowest": 0.294, "calls": 12498, "seconds": 80.5}
+{"profile": "interrupted", "seed": 202, "loss": 359444667, "slowest": 0.308, "calls": 13103, "seconds": 85.3}
+{"profile": "interrupted", "seed": 303, "loss": 259211336, "slowest": 0.248, "calls": 12381, "seconds": 77.8}
+{"profile": "interrupted", "seed": 404, "loss": 496268136, "slowest": 0.323, "calls": 12921, "seconds": 84.4}
+{"profile": "interrupted", "seed": 505, "loss": 297399087, "slowest": 0.248, "calls": 12797, "seconds": 77.0}
+{"profile": "interrupted", "seed": 606, "loss": 1886512138, "slowest": 0.847, "calls": 38597, "seconds": 307.6}
+{"quarters": 24, "broken": ["shared/606"], "slowest": 0.847, "seconds": 2746.7, "mean_loss_standard": 388456454.2, "mean_loss_staggered": 555430162.2, "mean_loss_interrupted": 604886456.0}
