@@ -1,9 +1,9 @@
-# Exposure — stage 3
+# Exposure — stage 4
 
 From the repository root, this one command builds the image and starts the service on port 8080:
 
 ```sh
-docker build -t exposure-stage-3 stage-3 && docker run -d --name exposure-stage-3 -e PORT=8080 -p 8080:8080 exposure-stage-3
+docker build -t exposure-stage-4 stage-4 && docker run -d --name exposure-stage-4 -e PORT=8080 -p 8080:8080 exposure-stage-4
 ```
 
 The service is ready when `curl -s localhost:8080/health` answers `{"status": "ok"}`. The
@@ -15,7 +15,7 @@ operations dashboard is at <http://localhost:8080/dashboard> (paste the ops toke
   every state-changing answer is written to disk and fsync'd before it is sent.
 - No outbound network is used at run time; the image needs only the Python standard library.
 
-Stop and remove it with `docker rm -f exposure-stage-3`.
+Stop and remove it with `docker rm -f exposure-stage-4`.
 
 ## Layout
 
@@ -32,4 +32,4 @@ Stop and remove it with `docker rm -f exposure-stage-3`.
 | `app/store.py` | the append-only log that makes state durable |
 | `app/versions.py` | the four ecosystems: each one's version text and order |
 | `app/rules.py` | ranges, names, fix-by days, weights |
-| `tests/` | unit tests: `cd stage-3 && python3 -m unittest` |
+| `tests/` | unit tests: `cd stage-4 && python3 -m unittest` |

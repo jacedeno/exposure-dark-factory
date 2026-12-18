@@ -1,4 +1,4 @@
-"""Unit tests of the service without HTTP. Run from stage-3/: python3 -m unittest -v"""
+"""Unit tests of the service without HTTP. Run from stage-4/: python3 -m unittest -v"""
 from __future__ import annotations
 
 import unittest

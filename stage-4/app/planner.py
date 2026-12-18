@@ -43,7 +43,7 @@ An exposure's weight on each day of the horizon is spec §11's: the exploit flag
 and the overdue factor from the exposure's fix-by day. Modelling future exploits from
 `likelihood` made no measurable difference in stage 1, so the model leaves it out.
 
-Measured on world_3, the 18 quarters of the stage-3 brief (§5), against delivery 1 (bundles
+Measured in stage 3 on world_3, the 18 quarters of the stage-3 brief (§5), against delivery 1 (bundles
 grouped only when their upgrades were identical, one bundle per package, `LATER` 7): grouping
 by the starting upgrade gave -10.1 % mean loss, taking the best part of a group -0.6 % more,
 two start versions per package -0.4 % more and fewer searches than all of them (one alone was
