@@ -1,0 +1,154 @@
+PASS 1440x900 initial: dashboard-token visible
+PASS 1440x900 initial: dashboard-open visible
+PASS 1440x900 initial: dashboard-refresh visible
+PASS 1440x900 initial: exposures-ecosystem visible
+PASS 1440x900 initial: input, button, button, select
+PASS 1440x900 initial: select has exactly five options '', plain, wren, heron, crane
+PASS 1440x900 initial: no summary-*/exposure-* element visible
+PASS 1440x900 initial: dashboard-error absent or hidden
+PASS 1440x900 unknown token: dashboard-error visible with a message
+PASS 1440x900 unknown token: no summary-*/exposure-* element visible
+PASS 1440x900 team token (403): dashboard-error visible with a message
+PASS 1440x900 team token: no summary-*/exposure-* element visible
+PASS 1440x900 ops open: dashboard-error absent or hidden
+PASS 1440x900 ops open: summary-day = 12 (plain decimal, visible)
+PASS 1440x900 ops open: summary-open-exposures = 84 (plain decimal, visible)
+PASS 1440x900 ops open: summary-overdue = 28 (plain decimal, visible)
+PASS 1440x900 ops open: summary-exploited-open = 8 (plain decimal, visible)
+PASS 1440x900 ops open: summary-risk = 89650 (plain decimal, visible)
+PASS 1440x900 ops open: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem ''), in order, texts exact
+PASS 1440x900 ops open: exposures container visible
+PASS 1440x900 ops open: token kept in the input
+PASS 1440x900 filter heron: summary-day = 12 (plain decimal, visible)
+PASS 1440x900 filter heron: summary-open-exposures = 84 (plain decimal, visible)
+PASS 1440x900 filter heron: summary-overdue = 28 (plain decimal, visible)
+PASS 1440x900 filter heron: summary-exploited-open = 8 (plain decimal, visible)
+PASS 1440x900 filter heron: summary-risk = 89650 (plain decimal, visible)
+PASS 1440x900 filter heron: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'heron'), in order, texts exact
+PASS 1440x900 filter heron: exposures container visible
+PASS 1440x900 filter wren: summary-day = 12 (plain decimal, visible)
+PASS 1440x900 filter wren: summary-open-exposures = 84 (plain decimal, visible)
+PASS 1440x900 filter wren: summary-overdue = 28 (plain decimal, visible)
+PASS 1440x900 filter wren: summary-exploited-open = 8 (plain decimal, visible)
+PASS 1440x900 filter wren: summary-risk = 89650 (plain decimal, visible)
+PASS 1440x900 filter wren: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'wren'), in order, texts exact
+PASS 1440x900 filter wren: exposures container visible
+PASS 1440x900 filter crane: summary-day = 12 (plain decimal, visible)
+PASS 1440x900 filter crane: summary-open-exposures = 84 (plain decimal, visible)
+PASS 1440x900 filter crane: summary-overdue = 28 (plain decimal, visible)
+PASS 1440x900 filter crane: summary-exploited-open = 8 (plain decimal, visible)
+PASS 1440x900 filter crane: summary-risk = 89650 (plain decimal, visible)
+PASS 1440x900 filter crane: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 1440x900 filter crane: exposures container visible
+PASS 1440x900 filter plain: summary-day = 12 (plain decimal, visible)
+PASS 1440x900 filter plain: summary-open-exposures = 84 (plain decimal, visible)
+PASS 1440x900 filter plain: summary-overdue = 28 (plain decimal, visible)
+PASS 1440x900 filter plain: summary-exploited-open = 8 (plain decimal, visible)
+PASS 1440x900 filter plain: summary-risk = 89650 (plain decimal, visible)
+PASS 1440x900 filter plain: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'plain'), in order, texts exact
+PASS 1440x900 filter plain: exposures container visible
+PASS 1440x900 refresh: filter kept (wren)
+PASS 1440x900 refresh after change: summary-day = 13 (plain decimal, visible)
+PASS 1440x900 refresh after change: summary-open-exposures = 79 (plain decimal, visible)
+PASS 1440x900 refresh after change: summary-overdue = 25 (plain decimal, visible)
+PASS 1440x900 refresh after change: summary-exploited-open = 11 (plain decimal, visible)
+PASS 1440x900 refresh after change: summary-risk = 88300 (plain decimal, visible)
+PASS 1440x900 refresh after change: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'wren'), in order, texts exact
+PASS 1440x900 refresh after change: exposures container visible
+PASS 1440x900 empty crane list: summary-day = 13 (plain decimal, visible)
+PASS 1440x900 empty crane list: summary-open-exposures = 19 (plain decimal, visible)
+PASS 1440x900 empty crane list: summary-overdue = 7 (plain decimal, visible)
+PASS 1440x900 empty crane list: summary-exploited-open = 2 (plain decimal, visible)
+PASS 1440x900 empty crane list: summary-risk = 7840 (plain decimal, visible)
+PASS 1440x900 empty crane list: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 1440x900 empty crane list: exposures container visible
+PASS 1440x900 refresh with team token after success: dashboard-error visible with a message
+PASS 1440x900 refresh with team token after success: no summary-*/exposure-* element visible
+PASS 1440x900 reopen with ops: dashboard-error absent or hidden
+PASS 1440x900 reopen keeps filter crane: summary-day = 13 (plain decimal, visible)
+PASS 1440x900 reopen keeps filter crane: summary-open-exposures = 19 (plain decimal, visible)
+PASS 1440x900 reopen keeps filter crane: summary-overdue = 7 (plain decimal, visible)
+PASS 1440x900 reopen keeps filter crane: summary-exploited-open = 2 (plain decimal, visible)
+PASS 1440x900 reopen keeps filter crane: summary-risk = 7840 (plain decimal, visible)
+PASS 1440x900 reopen keeps filter crane: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 1440x900 reopen keeps filter crane: exposures container visible
+PASS 1440x900: no page-level horizontal overflow (scrollWidth 1440 <= 1440)
+PASS 1440x900: every request went to the service's own origin
+PASS 390x844 initial: dashboard-token visible
+PASS 390x844 initial: dashboard-open visible
+PASS 390x844 initial: dashboard-refresh visible
+PASS 390x844 initial: exposures-ecosystem visible
+PASS 390x844 initial: input, button, button, select
+PASS 390x844 initial: select has exactly five options '', plain, wren, heron, crane
+PASS 390x844 initial: no summary-*/exposure-* element visible
+PASS 390x844 initial: dashboard-error absent or hidden
+PASS 390x844 unknown token: dashboard-error visible with a message
+PASS 390x844 unknown token: no summary-*/exposure-* element visible
+PASS 390x844 team token (403): dashboard-error visible with a message
+PASS 390x844 team token: no summary-*/exposure-* element visible
+PASS 390x844 ops open: dashboard-error absent or hidden
+PASS 390x844 ops open: summary-day = 12 (plain decimal, visible)
+PASS 390x844 ops open: summary-open-exposures = 84 (plain decimal, visible)
+PASS 390x844 ops open: summary-overdue = 28 (plain decimal, visible)
+PASS 390x844 ops open: summary-exploited-open = 8 (plain decimal, visible)
+PASS 390x844 ops open: summary-risk = 89650 (plain decimal, visible)
+PASS 390x844 ops open: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem ''), in order, texts exact
+PASS 390x844 ops open: exposures container visible
+PASS 390x844 ops open: token kept in the input
+PASS 390x844 filter heron: summary-day = 12 (plain decimal, visible)
+PASS 390x844 filter heron: summary-open-exposures = 84 (plain decimal, visible)
+PASS 390x844 filter heron: summary-overdue = 28 (plain decimal, visible)
+PASS 390x844 filter heron: summary-exploited-open = 8 (plain decimal, visible)
+PASS 390x844 filter heron: summary-risk = 89650 (plain decimal, visible)
+PASS 390x844 filter heron: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'heron'), in order, texts exact
+PASS 390x844 filter heron: exposures container visible
+PASS 390x844 filter wren: summary-day = 12 (plain decimal, visible)
+PASS 390x844 filter wren: summary-open-exposures = 84 (plain decimal, visible)
+PASS 390x844 filter wren: summary-overdue = 28 (plain decimal, visible)
+PASS 390x844 filter wren: summary-exploited-open = 8 (plain decimal, visible)
+PASS 390x844 filter wren: summary-risk = 89650 (plain decimal, visible)
+PASS 390x844 filter wren: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'wren'), in order, texts exact
+PASS 390x844 filter wren: exposures container visible
+PASS 390x844 filter crane: summary-day = 12 (plain decimal, visible)
+PASS 390x844 filter crane: summary-open-exposures = 84 (plain decimal, visible)
+PASS 390x844 filter crane: summary-overdue = 28 (plain decimal, visible)
+PASS 390x844 filter crane: summary-exploited-open = 8 (plain decimal, visible)
+PASS 390x844 filter crane: summary-risk = 89650 (plain decimal, visible)
+PASS 390x844 filter crane: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 390x844 filter crane: exposures container visible
+PASS 390x844 filter plain: summary-day = 12 (plain decimal, visible)
+PASS 390x844 filter plain: summary-open-exposures = 84 (plain decimal, visible)
+PASS 390x844 filter plain: summary-overdue = 28 (plain decimal, visible)
+PASS 390x844 filter plain: summary-exploited-open = 8 (plain decimal, visible)
+PASS 390x844 filter plain: summary-risk = 89650 (plain decimal, visible)
+PASS 390x844 filter plain: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'plain'), in order, texts exact
+PASS 390x844 filter plain: exposures container visible
+PASS 390x844 refresh: filter kept (wren)
+PASS 390x844 refresh after change: summary-day = 13 (plain decimal, visible)
+PASS 390x844 refresh after change: summary-open-exposures = 79 (plain decimal, visible)
+PASS 390x844 refresh after change: summary-overdue = 25 (plain decimal, visible)
+PASS 390x844 refresh after change: summary-exploited-open = 11 (plain decimal, visible)
+PASS 390x844 refresh after change: summary-risk = 88300 (plain decimal, visible)
+PASS 390x844 refresh after change: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'wren'), in order, texts exact
+PASS 390x844 refresh after change: exposures container visible
+PASS 390x844 empty crane list: summary-day = 13 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-open-exposures = 19 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-overdue = 7 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-exploited-open = 2 (plain decimal, visible)
+PASS 390x844 empty crane list: summary-risk = 7840 (plain decimal, visible)
+PASS 390x844 empty crane list: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 390x844 empty crane list: exposures container visible
+PASS 390x844 refresh with team token after success: dashboard-error visible with a message
+PASS 390x844 refresh with team token after success: no summary-*/exposure-* element visible
+PASS 390x844 reopen with ops: dashboard-error absent or hidden
+PASS 390x844 reopen keeps filter crane: summary-day = 13 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-open-exposures = 19 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-overdue = 7 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-exploited-open = 2 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: summary-risk = 7840 (plain decimal, visible)
+PASS 390x844 reopen keeps filter crane: exposures container children are exactly the first 50 rows of GET /exposures (ecosystem 'crane'), in order, texts exact
+PASS 390x844 reopen keeps filter crane: exposures container visible
+PASS 390x844: no page-level horizontal overflow (scrollWidth 390 <= 390)
+PASS 390x844: every request went to the service's own origin
+
+152/152 checks passed

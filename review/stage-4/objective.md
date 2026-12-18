@@ -128,3 +128,39 @@ against `d1-objective.json`, `d1-extra-objective.json`), so the tables of delive
 | baseline-4, 24 quarters | 530,330,230.0 | — |
 
 This is the **last accepted measurement** for brief §5 (objective deliveries are compared with it).
+
+### Delivery 3 (`e43a8739276978faffcd21dd3aecbce2cd5de2d3`, WO-11 planner objective) — 2026-12-18 — **accepted**
+
+Fresh container per quarter (`--cpus 2 --memory 3g`), image from a clean clone of the commit. All 24 + 12 quarters played, no WorldError, `audit` passing; slowest request 0.277 s (fixed), 0.162 s (untuned). Logs `d3-objective.log`, `d3-objective.json`, `d3-extra-seeds.log`, `d3-extra-objective.json`; tables from `compare.py` against delivery 2:
+24 fixed quarters: loss (change against the accepted delivery)
+
+| Profile | 101 | 202 | 303 | 404 | 505 | 606 | Mean loss | vs accepted |
+|---|---|---|---|---|---|---|---|---|
+| standard | 84,744,558 (-5.8 %) | 90,005,656 (-12.0 %) | 70,609,271 (-6.2 %) | 131,051,487 (-7.1 %) | 51,325,225 (-11.2 %) | 378,224,904 (-11.6 %) | 134,326,850.2 | -9.87 % |
+| shared | 85,675,419 (-6.5 %) | 85,896,163 (-10.6 %) | 74,357,486 (-5.2 %) | 135,309,471 (-10.8 %) | 57,963,108 (-7.0 %) | 442,448,043 (-7.6 %) | 146,941,615.0 | -8.07 % |
+| staggered | 87,506,262 (-5.4 %) | 88,850,790 (-12.3 %) | 70,341,386 (-6.8 %) | 130,928,820 (-9.2 %) | 53,977,348 (-8.3 %) | 422,021,267 (-10.1 %) | 142,270,978.8 | -9.37 % |
+| interrupted | 102,893,399 (-5.8 %) | 104,145,334 (-9.3 %) | 84,863,066 (-7.6 %) | 152,534,343 (-12.7 %) | 69,394,852 (-3.8 %) | 513,917,551 (-11.3 %) | 171,291,424.2 | -10.05 % |
+| all |  |  |  |  |  |  | 148,707,717.0 | -9.36 % |
+
+O-07 no quarter worse than baseline-4: met
+O-07 overall mean 148,707,717.0 < accepted 164,065,840.5: met
+O-07 standard mean 134,326,850.2 <= 1.02 x 149,032,027.8 = 152,012,668.4: met
+O-07 shared mean 146,941,615.0 <= 1.02 x 159,834,906.3 = 163,031,604.5: met
+O-07 staggered mean 142,270,978.8 <= 1.02 x 156,971,430.5 = 160,110,859.1: met
+O-07 interrupted mean 171,291,424.2 <= 1.02 x 190,424,997.5 = 194,233,497.5: met
+quarters worse than the accepted delivery: none
+slowest request over the 24: 0.277 s; 606 quarters: standard 0.277, shared 0.237, staggered 0.147, interrupted 0.24
+
+12 untuned quarters (report only): loss (change against the accepted delivery)
+
+| Profile | 4242 | 5151 | 6060 | Mean loss | vs accepted |
+|---|---|---|---|---|---|
+| standard | 73,319,904 (-13.2 %) | 87,752,048 (-5.6 %) | 42,596,338 (-12.7 %) | 67,889,430.0 | -9.95 % |
+| shared | 107,946,971 (-10.0 %) | 81,808,017 (-13.8 %) | 43,698,901 (-12.6 %) | 77,817,963.0 | -11.86 % |
+| staggered | 74,567,575 (-11.4 %) | 82,362,687 (-10.6 %) | 43,846,783 (-13.4 %) | 66,925,681.7 | -11.51 % |
+| interrupted | 122,143,353 (-11.8 %) | 94,310,768 (-14.6 %) | 55,660,521 (-12.9 %) | 90,704,880.7 | -13.02 % |
+| all |  |  |  | 75,834,488.8 | -11.72 % |
+
+untuned slowest 0.162 s; quarters worse than accepted: none; worse than baseline-4: none
+
+Mean score 70.6 (standard 63.6, shared 74.0, staggered 74.0, interrupted 71.0); untuned 71.1. This is now the **last accepted measurement**.

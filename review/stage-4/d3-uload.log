@@ -1,0 +1,21 @@
+PASS U-LOAD 606 largest interrupted played (slowest 0.237 s)
+PASS U-LOAD 606 as of 139 known 143: 6771 exposures equal the world's
+PASS U-LOAD 606 as of 111 known 115: 7839 exposures equal the world's
+PASS U-LOAD 606 as of 78 known 87: 7596 exposures equal the world's
+PASS U-LOAD 606 as of 41 known 45: 5195 exposures equal the world's
+PASS U-LOAD 606 as of 55 known 59: 5828 exposures equal the world's
+   load statuses {('exposures', 200): 232, ('amend', 200): 22, ('deployments', 200): 57, ('late', 200): 50, ('summary', 200): 39, ('plan', 201): 1}
+   0 of 401 over 0.5 s; slowest: 
+   by kind (n, median, max): amend 22 0.154 0.326; deployments 57 0.155 0.332; exposures 232 0.158 0.332; late 50 0.163 0.329; plan 1 0.326 0.326; summary 39 0.156 0.335
+   control: 400 GET /health with 50 in flight from the same client, slowest 0.106 s
+PASS U-LOAD 401 requests (as_of/known reads, late scans 14 days back, amendments, a plan) with 50 in flight: slowest 0.335 s (/summary) < 0.5 s
+PASS U-LOAD late scans 14 days back, amendments and the plan answered under load (none stale, plan 201)
+   random pairs statuses {('asof-exp', 200): 64, ('known-sum', 200): 153, ('known-exp', 200): 213, ('dep', 200): 67, ('amend', 200): 41, ('late', 200): 62, ('plan', 201): 1}
+PASS U-LOAD random pairs: late scans 14 days back, amendments and the plan answered under load (none stale, plan 201)
+   random pairs: 0 of 601 over 0.5 s; slowest: 
+   random pairs by kind (n, median, max): amend 41 0.163 0.219; asof-exp 64 0.163 0.231; dep 67 0.155 0.256; known-exp 213 0.160 0.252; known-sum 153 0.157 0.259; late 62 0.166 0.252; plan 1 0.195 0.195
+PASS U-LOAD random pairs over the whole quarter, each once: 601 requests with 50 in flight, slowest 0.259 s (known-sum) < 0.5 s
+PASS U-LOAD 60 known reads answered under load equal the same reads one at a time afterwards
+   (U-LOAD 175.4 s)
+
+11/11 checks passed

@@ -1,0 +1,8 @@
+git: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by git)
+git-upload-pack: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by git-upload-pack)
+git: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by git)
+git: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by git)
+[cleanroom] commit e43a8739276978faffcd21dd3aecbce2cd5de2d3, folder stage-4, runtime docker
+[cleanroom] build
+[cleanroom] boot with --network=none, probe http://127.0.0.1:8080/health
+[cleanroom] PASS: stage-4 at e43a8739276978faffcd21dd3aecbce2cd5de2d3 built and answered /health with no network after 1s
