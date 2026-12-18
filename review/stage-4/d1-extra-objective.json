@@ -1,0 +1,140 @@
+{
+ "summary": {
+  "quarters": 12,
+  "broken": [],
+  "slowest": 0.2,
+  "seconds": 705.8,
+  "mean_loss_standard": 75393306.7,
+  "mean_score_standard": 60.7,
+  "mean_loss_shared": 88288697.3,
+  "mean_score_shared": 69.7,
+  "mean_loss_staggered": 75634428.0,
+  "mean_score_staggered": 72.7,
+  "mean_loss_interrupted": 104284601.3,
+  "mean_score_interrupted": 66.3,
+  "mean_loss_all": 85900258.3,
+  "mean_score_all": 67.3
+ },
+ "rows": [
+  {
+   "profile": "standard",
+   "seed": 4242,
+   "loss": 84461395,
+   "slowest": 0.093,
+   "calls": 11173,
+   "seconds": 60.6,
+   "baseline": 236621279,
+   "score": 64.3
+  },
+  {
+   "profile": "standard",
+   "seed": 5151,
+   "loss": 92949940,
+   "slowest": 0.129,
+   "calls": 11051,
+   "seconds": 60.1,
+   "baseline": 217376250,
+   "score": 57.2
+  },
+  {
+   "profile": "standard",
+   "seed": 6060,
+   "loss": 48768585,
+   "slowest": 0.049,
+   "calls": 10344,
+   "seconds": 51.6,
+   "baseline": 123341385,
+   "score": 60.5
+  },
+  {
+   "profile": "shared",
+   "seed": 4242,
+   "loss": 119988396,
+   "slowest": 0.181,
+   "calls": 11437,
+   "seconds": 62.5,
+   "baseline": 332305768,
+   "score": 63.9
+  },
+  {
+   "profile": "shared",
+   "seed": 5151,
+   "loss": 94903058,
+   "slowest": 0.185,
+   "calls": 11584,
+   "seconds": 63.6,
+   "baseline": 328955521,
+   "score": 71.2
+  },
+  {
+   "profile": "shared",
+   "seed": 6060,
+   "loss": 49974638,
+   "slowest": 0.072,
+   "calls": 10572,
+   "seconds": 53.0,
+   "baseline": 192015342,
+   "score": 74.0
+  },
+  {
+   "profile": "staggered",
+   "seed": 4242,
+   "loss": 84159635,
+   "slowest": 0.081,
+   "calls": 11392,
+   "seconds": 61.3,
+   "baseline": 299877827,
+   "score": 71.9
+  },
+  {
+   "profile": "staggered",
+   "seed": 5151,
+   "loss": 92140947,
+   "slowest": 0.14,
+   "calls": 11565,
+   "seconds": 63.3,
+   "baseline": 330800253,
+   "score": 72.1
+  },
+  {
+   "profile": "staggered",
+   "seed": 6060,
+   "loss": 50602702,
+   "slowest": 0.066,
+   "calls": 10727,
+   "seconds": 53.8,
+   "baseline": 195612844,
+   "score": 74.1
+  },
+  {
+   "profile": "interrupted",
+   "seed": 4242,
+   "loss": 138502177,
+   "slowest": 0.187,
+   "calls": 11163,
+   "seconds": 61.2,
+   "baseline": 358199111,
+   "score": 61.3
+  },
+  {
+   "profile": "interrupted",
+   "seed": 5151,
+   "loss": 110451339,
+   "slowest": 0.2,
+   "calls": 11403,
+   "seconds": 62.6,
+   "baseline": 349526099,
+   "score": 68.4
+  },
+  {
+   "profile": "interrupted",
+   "seed": 6060,
+   "loss": 63900288,
+   "slowest": 0.08,
+   "calls": 10456,
+   "seconds": 52.2,
+   "baseline": 207571185,
+   "score": 69.2
+  }
+ ]
+}

@@ -88,3 +88,28 @@ Never used for tuning by anyone. Measured 2026-12-17 with `SEEDS=4242,5151,6060 
 ## Deliveries
 
 (results per delivery are added below with their verdicts)
+
+### Delivery 1 (`d859c74fdd890ac6e15f1a63135a1bde9f6e8c13`, correctness) — 2026-12-18
+
+`objective.sh` on an image built from a clean clone of the commit (log `d1-objective.log`, rows
+`d1-objective.json`; untuned `d1-extra-seeds.log`, `d1-extra-objective.json`). All 24 + 12 quarters played,
+no WorldError, `audit` passing; slowest request 0.353 s (standard 606) on the fixed quarters, 0.200 s on
+the untuned. Every quarter better than baseline-4. Loss (score) per quarter:
+
+| Profile | 101 | 202 | 303 | 404 | 505 | 606 | Mean loss | Mean score |
+|---|---|---|---|---|---|---|---|---|
+| standard | 89,953,091 (59.2) | 102,247,313 (57.1) | 75,246,071 (52.3) | 141,072,195 (63.7) | 57,807,521 (65.1) | 427,865,976 (63.1) | 149,032,027.8 | 60.1 |
+| shared | 91,586,695 (70.3) | 96,116,868 (72.2) | 78,414,867 (67.9) | 151,703,368 (68.5) | 62,305,078 (78.3) | 478,882,562 (72.9) | 159,834,906.3 | 71.7 |
+| staggered | 92,462,685 (69.4) | 101,362,578 (70.9) | 75,441,211 (68.8) | 144,253,807 (69.7) | 58,853,422 (77.6) | 469,454,880 (72.4) | 156,971,430.5 | 71.5 |
+| interrupted | 109,189,788 (67.0) | 114,853,900 (68.0) | 91,864,291 (64.6) | 174,811,475 (64.8) | 72,172,790 (75.7) | 579,657,741 (69.3) | 190,424,997.5 | 68.2 |
+| all |  |  |  |  |  |  | 164,065,840.5 | 67.9 |
+
+Untuned seeds 4242, 5151, 6060:
+
+| Profile | 4242 | 5151 | 6060 | Mean loss | Mean score |
+|---|---|---|---|---|---|
+| standard | 84,461,395 (64.3) | 92,949,940 (57.2) | 48,768,585 (60.5) | 75,393,306.7 | 60.7 |
+| shared | 119,988,396 (63.9) | 94,903,058 (71.2) | 49,974,638 (74.0) | 88,288,697.3 | 69.7 |
+| staggered | 84,159,635 (71.9) | 92,140,947 (72.1) | 50,602,702 (74.1) | 75,634,428.0 | 72.7 |
+| interrupted | 138,502,177 (61.3) | 110,451,339 (68.4) | 63,900,288 (69.2) | 104,284,601.3 | 66.3 |
+| all |  |  |  | 85,900,258.3 | 67.3 |

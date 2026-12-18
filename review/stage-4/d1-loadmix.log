@@ -1,0 +1,10 @@
+played, slowest 0.368
+as_of exposures only                   n=300 in-flight=50 wall=  3.7s median=0.553 p95=0.852 max=0.891 statuses=[200]
+deployments as_of only                 n=300 in-flight=50 wall=  0.4s median=0.022 p95=0.055 max=0.089 statuses=[200]
+known exposures only                   n=300 in-flight=50 wall=  3.9s median=0.621 p95=0.763 max=0.857 statuses=[200]
+known summary only                     n=300 in-flight=50 wall=  8.8s median=1.448 p95=1.668 max=1.733 statuses=[200]
+as_of + deployments (stage-3 like)     n=300 in-flight=50 wall=  2.8s median=0.451 p95=0.606 max=0.648 statuses=[200]
+reads + late scans                     n=300 in-flight=50 wall=  1.1s median=0.173 p95=0.201 max=0.212 statuses=[200]
+reads + amendments                     n=300 in-flight=50 wall=  1.0s median=0.138 p95=0.187 max=0.216 statuses=[200]
+as_of exposures only, again            n=300 in-flight=50 wall=  1.1s median=0.171 p95=0.202 max=0.227 statuses=[200]
+one at a time: known                   n=60 in-flight=1 wall=  0.7s median=0.004 p95=0.050 max=0.063 statuses=[200]
