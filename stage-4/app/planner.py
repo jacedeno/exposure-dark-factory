@@ -1,5 +1,5 @@
 """The planner: which upgrades a day's plan makes (spec §10; stage 2, "Plans"; stage 3, "Plans";
-stage 4, "Accepted risk", D-87, D-92).
+stage 4, "Accepted risk", D-87, D-92, D-93).
 
 This is the decision logic behind the quarter's loss (spec §11), kept apart so it can be
 measured and replaced without touching the rest. It reads the state and returns upgrades; it
@@ -45,8 +45,17 @@ the severity as it stands, and the overdue factor from the fix-by day that sever
 is 0 on the days an acceptance covers (D-91), so closing an accepted exposure is worth only the
 days after its `until`. Rule 4 counts only exposures open now and not accepted on the plan's
 day (D-92): the exact pass tries those alone. A plan reads what the service knows when it
-answers (D-87); an upgrade that failed simply leaves its exposure open for the next plan. Modelling future exploits from
-`likelihood` made no measurable difference in stage 1, so the model leaves it out.
+answers (D-87). Modelling future exploits from `likelihood` made no measurable difference in
+stage 1, so the model leaves it out.
+
+Evidence (D-93). The service learns whether a planned upgrade was carried out only from later
+scans (`Evidence`). An upgrade planned in the last `LOOKBACK` days that no scan since shows done
+is *pending*: either the scan comes late or it failed. Planning it again would mostly spend a
+slot on an upgrade already made, so its gain counts only `PENDING` of its worth. A team none of
+whose upgrades in its latest plan of the last `BLOCK_DAYS` days is done (at least `BLOCK_MIN` of
+them) is taken as unable to carry out upgrades for now, and its upgrades count `BLOCKED` of their
+worth. Both only reorder the greedy choice: the gains stay positive, and the exact pass of rule 4
+is unchanged.
 
 Measured in stage 3 on world_3, the 18 quarters of the stage-3 brief (§5), against delivery 1 (bundles
 grouped only when their upgrades were identical, one bundle per package, `LATER` 7): grouping
@@ -54,6 +63,14 @@ by the starting upgrade gave -10.1 % mean loss, taking the best part of a group 
 two start versions per package -0.4 % more and fewer searches than all of them (one alone was
 worse than delivery 1), `LATER` 10 to 14 about -0.25 % more (also on seeds 11, 22, 33, 44);
 `LOOK` (100 to 3000) and `IMPROVE` (up to 2000) changed nothing.
+
+Measured in stage 4 on world_4, the 24 quarters of the stage-4 brief (§5), against delivery 2:
+the evidence gave -9.4 % mean loss (every quarter better; -11.8 % and -10.9 % on seeds 11..44
+and 55..77 under the four profiles). `PENDING` 0.6 gave -6.6 %, 0.3 -8.9 %, 0.05..0.15 -9.3..-9.5 %,
+and 0 -6.1 % (pending upgrades never chosen first); counting pending upgrades as old only after
+2..7 days, or blocking teams only on scans that show failures, was worse. `BLOCKED` 0 to 0.5,
+`BLOCK_DAYS` 2 to 5, `BLOCK_MIN` 1 to 3, `LOOKBACK` 7 to 28, `LATER` 8 to 20 and `STARTS` 3 moved
+the mean by less than 0.3 % either way, or made it worse.
 """
 from __future__ import annotations
 
@@ -67,6 +84,11 @@ LATER = 12                # days an exposure is taken to stay open after a misse
 LOOKAHEAD = 14            # days searched for a deployment's next chance
 LOOK = 300                # search steps the greedy choice spends finding one bundle
 STARTS = 2                # versions per package the greedy choice makes bundles for
+PENDING = 0.15            # worth kept by an upgrade planned before and not seen carried out
+BLOCKED = 0.1             # worth kept by upgrades of a team that carried out none lately
+BLOCK_DAYS = 3            # how many days back a team's failures are evidence
+BLOCK_MIN = 2             # upgrades of one plan a team must have failed to be taken as blocked
+LOOKBACK = 14             # days of plans read for upgrades not seen carried out
 
 
 def horizon(state: State, deployment_id: str, day: int) -> int:
@@ -290,6 +312,7 @@ class Gains:
         self._horizons: dict[str, int] = {}
         self._weights: dict[tuple[str, Package], list[tuple[str, int]]] = {}
         self._opening: dict[tuple[str, int, int], int] = {}
+        self.evidence = Evidence(state, day)
 
     def exposed(self, deployment_id: str) -> dict[Package, list]:
         """The deployment's open exposures by package, in package order."""
@@ -331,7 +354,8 @@ class Gains:
         key = (deployment_id, package, release.version)
         found = self._gains.get(key)
         if found is None:
-            found = self._gains[key] = self._gain(deployment_id, package, release)
+            found = self._gains[key] = self._gain(deployment_id, package, release) * \
+                self.evidence.trust(deployment_id, package)
         return found
 
     def _gain(self, deployment_id: str, package: Package, release: Release) -> int:
@@ -386,3 +410,49 @@ def horizon_weight(advisory: Advisory, criticality: int, due: int, day: int,  # 
     exploited = advisory.exploited_on(day)
     return (criticality * advisory.severity * (rules.EXPLOITED_FACTOR if exploited else 1)
             * (on_time + rules.OVERDUE_FACTOR * late))
+
+
+class Evidence:
+    """What the plans already answered and the scans since say about whether upgrades are
+    carried out (D-93). An upgrade planned on day p is *done* once the deployment runs the
+    version or newer, *failed* once a scan dated after p shows it older, and *pending* until
+    then (the latest plan that named the pair decides)."""
+
+    def __init__(self, state: State, day: int):
+        self.pending: set[tuple[str, Package]] = set()
+        self.blocked: set[str] = set()
+        seen: set[tuple[str, Package]] = set()
+        judged: set[str] = set()
+        for planned in sorted((p for p in state.plans if day - LOOKBACK <= p < day),
+                              reverse=True):
+            done: dict[str, list[str]] = {}
+            for upgrade in state.plans[planned]["upgrades"]:
+                deployment = state.deployments[upgrade["deployment_id"]]
+                package = (upgrade["ecosystem"], upgrade["package"])
+                latest = deployment.latest
+                running = latest.keys.get(package) if latest is not None else None
+                made = running is not None and \
+                    running >= versions.key(package[0], upgrade["version"])
+                key = (deployment.deployment_id, package)
+                if made:
+                    outcome = "done"
+                elif latest is None or latest.day <= planned:
+                    outcome = "pending"
+                    if key not in seen:
+                        self.pending.add(key)
+                else:
+                    outcome = "failed"
+                seen.add(key)
+                done.setdefault(deployment.team_id, []).append(outcome)
+            if planned >= day - BLOCK_DAYS:
+                for team, outcomes in done.items():
+                    if team not in judged and len(outcomes) >= BLOCK_MIN:
+                        judged.add(team)
+                        if "done" not in outcomes:
+                            self.blocked.add(team)
+        self.team_of = {d: deployment.team_id for d, deployment in state.deployments.items()}
+
+    def trust(self, deployment_id: str, package: Package) -> float:
+        """The share of an upgrade's worth to count."""
+        found = BLOCKED if self.team_of[deployment_id] in self.blocked else 1.0
+        return found * (PENDING if (deployment_id, package) in self.pending else 1.0)
