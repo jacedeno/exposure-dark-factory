@@ -1,4 +1,5 @@
-"""The planner: which upgrades a day's plan makes (spec §10; stage 2, "Plans"; stage 3, "Plans").
+"""The planner: which upgrades a day's plan makes (spec §10; stage 2, "Plans"; stage 3, "Plans";
+stage 4, "Accepted risk", D-87, D-92).
 
 This is the decision logic behind the quarter's loss (spec §11), kept apart so it can be
 measured and replaced without touching the rest. It reads the state and returns upgrades; it
@@ -40,7 +41,11 @@ only when no set of upgrades of one deployment that rule 3 allows would close an
 plan's time (D-69) without touching rule 4.
 
 An exposure's weight on each day of the horizon is spec §11's: the exploit flags as they stand,
-and the overdue factor from the exposure's fix-by day. Modelling future exploits from
+the severity as it stands, and the overdue factor from the fix-by day that severity gives; it
+is 0 on the days an acceptance covers (D-91), so closing an accepted exposure is worth only the
+days after its `until`. Rule 4 counts only exposures open now and not accepted on the plan's
+day (D-92): the exact pass tries those alone. A plan reads what the service knows when it
+answers (D-87); an upgrade that failed simply leaves its exposure open for the next plan. Modelling future exploits from
 `likelihood` made no measurable difference in stage 1, so the model leaves it out.
 
 Measured in stage 3 on world_3, the 18 quarters of the stage-3 brief (§5), against delivery 1 (bundles

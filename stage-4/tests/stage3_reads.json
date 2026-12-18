@@ -1,0 +1,326 @@
+{
+ "answers": [
+  {
+   "token": "feed",
+   "path": "/releases",
+   "body": {
+    "ecosystem": "wren",
+    "package": "libz",
+    "version": "1.0.0",
+    "day": 0
+   },
+   "key": "r1",
+   "status": 201,
+   "response": "{\"release\":{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"day\":0,\"requires\":[]}}"
+  },
+  {
+   "token": "feed",
+   "path": "/releases",
+   "body": {
+    "ecosystem": "wren",
+    "package": "libz",
+    "version": "1.1.0",
+    "day": 0
+   },
+   "key": "r2",
+   "status": 201,
+   "response": "{\"release\":{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.1.0\",\"day\":0,\"requires\":[]}}"
+  },
+  {
+   "token": "feed",
+   "path": "/releases",
+   "body": {
+    "ecosystem": "wren",
+    "package": "libz",
+    "version": "1.2.0",
+    "day": 0
+   },
+   "key": "r3",
+   "status": 201,
+   "response": "{\"release\":{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.2.0\",\"day\":0,\"requires\":[]}}"
+  },
+  {
+   "token": "feed",
+   "path": "/releases",
+   "body": {
+    "package": "app",
+    "version": "1.0.0",
+    "day": 0
+   },
+   "key": "r4",
+   "status": 201,
+   "response": "{\"release\":{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\",\"day\":0,\"requires\":[]}}"
+  },
+  {
+   "token": "feed",
+   "path": "/releases",
+   "body": {
+    "package": "app",
+    "version": "2.0.0",
+    "day": 0
+   },
+   "key": "r5",
+   "status": 201,
+   "response": "{\"release\":{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"2.0.0\",\"day\":0,\"requires\":[]}}"
+  },
+  {
+   "token": "feed",
+   "path": "/advisories",
+   "body": {
+    "advisory_id": "A1",
+    "ecosystem": "wren",
+    "package": "libz",
+    "ranges": [
+     {
+      "introduced": "1.0.0",
+      "fixed": "1.1.0"
+     }
+    ],
+    "severity": 75,
+    "likelihood": 10,
+    "day": 1
+   },
+   "key": "a1",
+   "status": 201,
+   "response": "{\"advisory\":{\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"ranges\":[{\"introduced\":\"1.0.0\",\"fixed\":\"1.1.0\"}],\"severity\":75,\"likelihood\":10,\"published_day\":1,\"exploited_day\":null}}"
+  },
+  {
+   "token": "feed",
+   "path": "/advisories",
+   "body": {
+    "advisory_id": "A2",
+    "package": "app",
+    "ranges": [
+     {
+      "introduced": null,
+      "fixed": "2.0.0"
+     }
+    ],
+    "severity": 95,
+    "likelihood": 40,
+    "day": 1
+   },
+   "key": "a2",
+   "status": 201,
+   "response": "{\"advisory\":{\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"ranges\":[{\"introduced\":null,\"fixed\":\"2.0.0\"}],\"severity\":95,\"likelihood\":40,\"published_day\":1,\"exploited_day\":null}}"
+  },
+  {
+   "token": "scan",
+   "path": "/deployments/d1/scans",
+   "body": {
+    "day": 2,
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "libz",
+      "version": "1.0.0"
+     },
+     {
+      "package": "app",
+      "version": "1.0.0"
+     }
+    ]
+   },
+   "key": "s1",
+   "status": 200,
+   "response": "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":3,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+  },
+  {
+   "token": "scan",
+   "path": "/deployments/d2/scans",
+   "body": {
+    "day": 2,
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "libz",
+      "version": "1.0.0"
+     }
+    ]
+   },
+   "key": "s2",
+   "status": 200,
+   "response": "{\"deployment\":{\"deployment_id\":\"d2\",\"team_id\":\"t2\",\"criticality\":5,\"windows\":[1],\"packages\":[{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+  },
+  {
+   "token": "feed",
+   "path": "/advisories/A2/exploited",
+   "body": {
+    "day": 3
+   },
+   "key": "x1",
+   "status": 200,
+   "response": "{\"advisory\":{\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"ranges\":[{\"introduced\":null,\"fixed\":\"2.0.0\"}],\"severity\":95,\"likelihood\":40,\"published_day\":1,\"exploited_day\":3}}"
+  },
+  {
+   "token": "ops",
+   "path": "/deployments/d1/changes",
+   "body": {
+    "criticality": 4,
+    "day": 3
+   },
+   "key": "c1",
+   "status": 200,
+   "response": "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":4,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+  },
+  {
+   "token": "ops",
+   "path": "/freezes",
+   "body": {
+    "deployment_id": "d2",
+    "from": 4,
+    "until": 6,
+    "day": 3
+   },
+   "key": "f1",
+   "status": 201,
+   "response": "{\"freeze\":{\"deployment_id\":\"d2\",\"from\":4,\"until\":6,\"day\":3}}"
+  },
+  {
+   "token": "ops",
+   "path": "/plans",
+   "body": {
+    "day": 3,
+    "slots": 2
+   },
+   "key": "p3",
+   "status": 201,
+   "response": "{\"plan\":{\"day\":3,\"slots\":2,\"upgrades\":[{\"deployment_id\":\"d1\",\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"2.0.0\"},{\"deployment_id\":\"d1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.2.0\"}]}}"
+  },
+  {
+   "token": "scan",
+   "path": "/deployments/d3/scans",
+   "body": {
+    "day": 4,
+    "packages": [
+     {
+      "package": "app",
+      "version": "9.0.0"
+     }
+    ]
+   },
+   "key": "s3",
+   "status": 409,
+   "response": "{\"error\":{\"code\":\"unknown_release\",\"message\":\"plain app 9.0.0 has not been released\"}}"
+  },
+  {
+   "token": "scan",
+   "path": "/deployments/d1/scans",
+   "body": {
+    "day": 5,
+    "packages": [
+     {
+      "ecosystem": "wren",
+      "package": "libz",
+      "version": "1.1.0"
+     },
+     {
+      "package": "app",
+      "version": "1.0.0"
+     }
+    ]
+   },
+   "key": "s4",
+   "status": 200,
+   "response": "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":4,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.1.0\"}],\"last_scan_day\":5}}"
+  }
+ ],
+ "reads": {
+  "/summary": [
+   200,
+   "{\"day\":5,\"open_exposures\":2,\"overdue\":0,\"exploited_open\":1,\"risk\":4175}"
+  ],
+  "/exposures": [
+   200,
+   "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":2,\"fix_by\":9,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+  ],
+  "/deployments/d1": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":4,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.1.0\"}],\"last_scan_day\":5}}"
+  ],
+  "/deployments/d2": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d2\",\"team_id\":\"t2\",\"criticality\":5,\"windows\":[1],\"packages\":[{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+  ],
+  "/advisories/A1": [
+   200,
+   "{\"advisory\":{\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"ranges\":[{\"introduced\":\"1.0.0\",\"fixed\":\"1.1.0\"}],\"severity\":75,\"likelihood\":10,\"published_day\":1,\"exploited_day\":null}}"
+  ],
+  "/advisories/A2": [
+   200,
+   "{\"advisory\":{\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"ranges\":[{\"introduced\":null,\"fixed\":\"2.0.0\"}],\"severity\":95,\"likelihood\":40,\"published_day\":1,\"exploited_day\":3}}"
+  ],
+  "/summary?as_of=0": [
+   200,
+   "{\"day\":0,\"open_exposures\":0,\"overdue\":0,\"exploited_open\":0,\"risk\":0}"
+  ],
+  "/summary?as_of=1": [
+   200,
+   "{\"day\":1,\"open_exposures\":0,\"overdue\":0,\"exploited_open\":0,\"risk\":0}"
+  ],
+  "/summary?as_of=2": [
+   200,
+   "{\"day\":2,\"open_exposures\":3,\"overdue\":0,\"exploited_open\":0,\"risk\":885}"
+  ],
+  "/summary?as_of=3": [
+   200,
+   "{\"day\":3,\"open_exposures\":3,\"overdue\":0,\"exploited_open\":1,\"risk\":4475}"
+  ],
+  "/summary?as_of=4": [
+   200,
+   "{\"day\":4,\"open_exposures\":3,\"overdue\":0,\"exploited_open\":1,\"risk\":4475}"
+  ],
+  "/summary?as_of=5": [
+   200,
+   "{\"day\":5,\"open_exposures\":2,\"overdue\":0,\"exploited_open\":1,\"risk\":4175}"
+  ],
+  "/exposures?as_of=0": [
+   200,
+   "{\"exposures\":[],\"has_more\":false}"
+  ],
+  "/exposures?as_of=1": [
+   200,
+   "{\"exposures\":[],\"has_more\":false}"
+  ],
+  "/exposures?as_of=2": [
+   200,
+   "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":2,\"fix_by\":9,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+  ],
+  "/exposures?as_of=3": [
+   200,
+   "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":2,\"fix_by\":9,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+  ],
+  "/exposures?as_of=4": [
+   200,
+   "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false},{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":2,\"fix_by\":9,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+  ],
+  "/exposures?as_of=5": [
+   200,
+   "{\"exposures\":[{\"deployment_id\":\"d1\",\"advisory_id\":\"A2\",\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\",\"via\":[\"app\"],\"opened_day\":2,\"fix_by\":9,\"exploited\":true,\"overdue\":false},{\"deployment_id\":\"d2\",\"advisory_id\":\"A1\",\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\",\"via\":[\"libz\"],\"opened_day\":2,\"fix_by\":32,\"exploited\":false,\"overdue\":false}],\"has_more\":false}"
+  ],
+  "/deployments/d1?as_of=0": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":3,\"windows\":[0,3],\"packages\":[],\"last_scan_day\":null}}"
+  ],
+  "/deployments/d1?as_of=1": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":3,\"windows\":[0,3],\"packages\":[],\"last_scan_day\":null}}"
+  ],
+  "/deployments/d1?as_of=2": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":3,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+  ],
+  "/deployments/d1?as_of=3": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":4,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+  ],
+  "/deployments/d1?as_of=4": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":4,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.0.0\"}],\"last_scan_day\":2}}"
+  ],
+  "/deployments/d1?as_of=5": [
+   200,
+   "{\"deployment\":{\"deployment_id\":\"d1\",\"team_id\":\"t1\",\"criticality\":4,\"windows\":[0,3],\"packages\":[{\"ecosystem\":\"plain\",\"package\":\"app\",\"version\":\"1.0.0\"},{\"ecosystem\":\"wren\",\"package\":\"libz\",\"version\":\"1.1.0\"}],\"last_scan_day\":5}}"
+  ]
+ }
+}

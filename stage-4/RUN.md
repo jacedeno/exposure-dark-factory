@@ -22,9 +22,9 @@ Stop and remove it with `docker rm -f exposure-stage-4`.
 | Path | What |
 |---|---|
 | `app/server.py` | HTTP/1.1 transport (threaded), reads `PORT` and `DATA_DIR` |
-| `app/service.py` | routing, check order (spec §4), callers (§5), retries (§12), yanks and freezes, `as_of` reads, export/import (§13) including stage-1 and stage-2 exports |
-| `app/requests.py` | body validation, including a release's `requires` |
-| `app/state.py` | state, operations, exposures, summary, and the history `as_of` reads (deployment views, exposure instances, what was open at the end of each day) |
+| `app/service.py` | routing, check order (spec §4), callers (§5), retries (§12), yanks, freezes, amendments, withdrawals, exploit flags with `since`, acceptances, late scans (14 days), `as_of` and `known` reads, export/import (§13) including stage-1, stage-2 and stage-3 exports |
+| `app/requests.py` | body validation, including a release's `requires`, an amendment's ranges in its advisory's ecosystem, and acceptances |
+| `app/state.py` | state and operations on a timeline of moments (day, order accepted): every deployment's scans and settings, every advisory's revisions and withdrawal, exposures as runs of moments (worked out again for a deployment when a late scan arrives), acceptances, and the views that read a day as known now or as known at the end of a later day |
 | `app/graph.py` | requirements between the packages a deployment runs: top-level packages and `via` |
 | `app/bundles.py` | rule 3 with requirements for one deployment's upgrades together, and the exact search for a set of upgrades rule 3 allows (rule 4) |
 | `app/planner.py` | the planner (§10, §11): the decision logic behind the quarter's loss; its docstring states the policy |
@@ -32,4 +32,4 @@ Stop and remove it with `docker rm -f exposure-stage-4`.
 | `app/store.py` | the append-only log that makes state durable |
 | `app/versions.py` | the four ecosystems: each one's version text and order |
 | `app/rules.py` | ranges, names, fix-by days, weights |
-| `tests/` | unit tests: `cd stage-4 && python3 -m unittest` |
+| `tests/` | unit tests: `cd stage-4 && python3 -m unittest` (`test_timeline` compares the service with a brute-force model on random histories; `stage*_export.json` are documents the frozen earlier services exported) |
