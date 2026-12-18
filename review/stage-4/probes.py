@@ -107,11 +107,12 @@ def strip4(node, path):
 
 
 _orig_call = S1.Svc.call
+DELIVERY = [None]        # the URL of the service under review: only its answers are stripped
 
 
 def _call(self, method, path, token=None, body=None, key="auto", raw=None, params=None, headers=None):
     s, js = _orig_call(self, method, path, token, body, key, raw, params, headers)
-    if getattr(self, "raw4", False) or path.startswith("/_test"):
+    if getattr(self, "raw4", False) or path.startswith("/_test") or self.url != DELIVERY[0]:
         return s, js
     return s, strip4(js, path)
 
@@ -615,11 +616,22 @@ class History4:
         return not wrong
 
     def replays(self, label):
+        live = set(self.team_tok.values()) | {FEED, SCAN, OPS}
+        retired = 0
         for key, path, tok, body, answer in self.recorded:
-            if self.svc.post(path, tok, body, key=key) != answer:
-                check(f"{label}: key {key} ({path}) replays its first answer", False, str(answer)[:150])
+            again = self.svc.post(path, tok, body, key=key)
+            if tok not in live:          # a team token rotated since: the token check comes first (§4, §5)
+                retired += 1
+                if not err(again, 401, "unauthenticated"):
+                    check(f"{label}: key {key} ({path}) with a since-retired team token -> 401", False, f"{again}")
+                    return False
+                continue
+            if again != answer:
+                check(f"{label}: key {key} ({path}) replays its first answer", False,
+                      f"first {str(answer)[:150]}; again {str(again)[:150]}")
                 return False
-        check(f"{label}: all {len(self.recorded)} sampled keys (incl. every plan) replay their first answer", True)
+        check(f"{label}: all {len(self.recorded)} sampled keys (incl. every plan) replay their first answer "
+              f"({retired} sent with a team token retired since: 401)", True)
         return True
 
 
@@ -1471,6 +1483,16 @@ def u_load(svc):
         k = (j[4] or j[1].split("/")[1], s)
         kinds[k] = kinds.get(k, 0) + 1
     print(f"   load statuses {kinds}", flush=True)
+    over = sorted(((t, j[0], j[1], j[4], s) for t, s, j in res if t >= 0.5), reverse=True)
+    print(f"   {len(over)} of {len(res)} over 0.5 s; slowest: " + "; ".join(f"{t:.3f} {m} {pth} {k or ''} {s}" for t, m, pth, k, s in over[:8]), flush=True)
+    by = {}
+    for t, s, j in res:
+        by.setdefault(j[4] or j[1].split("/")[1], []).append(t)
+    print("   by kind (n, median, max): " + "; ".join(f"{k} {len(v)} {sorted(v)[len(v) // 2]:.3f} {max(v):.3f}" for k, v in sorted(by.items())), flush=True)
+    control = [("GET", "/health", {}, world4.ops, None)] * 400
+    with concurrent.futures.ThreadPoolExecutor(50) as ex:
+        ctl = list(ex.map(fire, control))
+    print(f"   control: 400 GET /health with 50 in flight from the same client, slowest {max(t for t, _, _ in ctl):.3f} s", flush=True)
     check(f"{len(jobs)} requests (as_of/known reads, late scans 14 days back, amendments, a plan) with 50 in flight: "
           f"slowest {slow[0]:.3f} s ({slow[2][1]}) < 0.5 s", slow[0] < 0.5 and not bad, f"slowest {slow[0]:.3f} {slow[2][:3]}; bad {bad[:3]}")
     check("late scans 14 days back were accepted under load", kinds.get(("late", 200), 0) > 0, f"{kinds}")
@@ -1493,6 +1515,7 @@ def main():
     ap.add_argument("--skip", default="")
     ap.add_argument("--no-regression", action="store_true")
     a = ap.parse_args()
+    DELIVERY[0] = a.url
     svc = Svc(a.url)
     reg, strip, plain = S1.Svc(a.url), S3.Strip3Svc(a.url), S3.PlainStrip3Svc(a.url)
     regression = [] if a.no_regression else [n for n in list(S3.PROBES) + S3.SPECIAL if n != "T-ASOFLOAD"] + \

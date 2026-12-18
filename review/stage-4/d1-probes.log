@@ -1,0 +1,1992 @@
+PASS U-AMENDV ops amends -> 403
+PASS U-AMENDV scanner amends -> 403
+PASS U-AMENDV team amends -> 403
+PASS U-AMENDV no token -> 401
+PASS U-AMENDV unknown token -> 401
+PASS U-AMENDV unknown advisory -> 404
+PASS U-AMENDV scanner + unknown advisory -> 403 (permission before path)
+PASS U-AMENDV unknown advisory + bad body + no key -> 404 (path before body)
+PASS U-AMENDV empty body -> 422
+PASS U-AMENDV day only (neither ranges nor severity) -> 422
+PASS U-AMENDV ranges null -> 422
+PASS U-AMENDV severity null -> 422
+PASS U-AMENDV both null -> 422
+PASS U-AMENDV unknown field -> 422
+PASS U-AMENDV extra field -> 422
+PASS U-AMENDV missing day -> 422
+PASS U-AMENDV day as text -> 422
+PASS U-AMENDV day negative -> 422
+PASS U-AMENDV day float -> 422
+PASS U-AMENDV severity 101 -> 422
+PASS U-AMENDV severity -1 -> 422
+PASS U-AMENDV severity bool -> 422
+PASS U-AMENDV severity float -> 422
+PASS U-AMENDV severity text -> 422
+PASS U-AMENDV ranges empty -> 422
+PASS U-AMENDV ranges object -> 422
+PASS U-AMENDV 11 ranges -> 422
+PASS U-AMENDV range missing fixed -> 422
+PASS U-AMENDV range extra key -> 422
+PASS U-AMENDV introduced == fixed -> 422
+PASS U-AMENDV introduced > fixed -> 422
+PASS U-AMENDV not a plain version -> 422
+PASS U-AMENDV wren pre-release in a plain advisory -> 422
+PASS U-AMENDV version of 65 chars -> 422
+PASS U-AMENDV body is a list -> 422
+PASS U-AMENDV heron-only version in a wren advisory -> 422 (advisory's ecosystem)
+PASS U-AMENDV malformed JSON -> 422
+PASS U-AMENDV bad body + no key -> 422 (body before key)
+PASS U-AMENDV good body, no Idempotency-Key -> 422
+PASS U-AMENDV bad body + stale day -> 422 (body before stale_time)
+PASS U-AMENDV day below the highest -> 409 stale_time
+PASS U-AMENDV stale refusal recorded under its key (replay identical)
+PASS U-AMENDV severity amendment -> 200 {advisory} with severity, amended_day, ranges and likelihood unchanged, keys in order
+PASS U-AMENDV GET /advisories/A1 shows the amended record
+PASS U-AMENDV ranges amendment (wren, two ranges, texts with build metadata kept as given) -> 200, severity unchanged
+PASS U-AMENDV ranges and severity together -> 200, amended_day the later day
+PASS U-AMENDV replay of the first amendment key -> its first answer byte for byte (not the current record)
+PASS U-AMENDV same key, other body -> 409 idempotency_key_reuse
+PASS U-AMENDV same key on another path -> 409 idempotency_key_reuse
+PASS U-AMENDV amendment raised the highest day (release on day 3 -> stale)
+PASS U-AMENDV both-null range (every version) accepted, severity 100
+   (U-AMENDV 0.1 s)
+PASS U-WITHV ops withdraws -> 403
+PASS U-WITHV scanner withdraws -> 403
+PASS U-WITHV team withdraws -> 403
+PASS U-WITHV unknown advisory -> 404
+PASS U-WITHV withdrawal extra field -> 422
+PASS U-WITHV withdrawal ranges given -> 422
+PASS U-WITHV withdrawal empty -> 422
+PASS U-WITHV withdrawal day text -> 422
+PASS U-WITHV withdrawal day null -> 422
+PASS U-WITHV withdrawal list -> 422
+PASS U-WITHV no key -> 422
+PASS U-WITHV stale day -> 409 stale_time
+PASS U-WITHV withdrawal -> 200 {advisory} with withdrawn_day, last values kept, keys in order
+PASS U-WITHV GET withdrawn advisory -> 200 with its last values
+PASS U-WITHV replay of the withdrawal key -> identical
+PASS U-WITHV withdraw again -> 409 withdrawn
+PASS U-WITHV amend withdrawn -> 409 withdrawn
+PASS U-WITHV flag withdrawn (already flagged) -> 409 withdrawn (before already_exploited)
+PASS U-WITHV withdrawn + stale day -> 409 stale_time (stale before state)
+PASS U-WITHV withdrawn + bad body -> 422
+PASS U-WITHV withdrawn + since before publication -> 409 withdrawn
+PASS U-WITHV second advisory withdrawn the same day -> 200
+PASS U-WITHV flag withdrawn, never flagged -> 409 withdrawn
+PASS U-WITHV withdrawn advisories still known: publish again with the same id -> 409 already_exists
+   (U-WITHV 0.1 s)
+PASS U-SINCE since null -> 422
+PASS U-SINCE since text -> 422
+PASS U-SINCE since bool -> 422
+PASS U-SINCE since negative -> 422
+PASS U-SINCE since float -> 422
+PASS U-SINCE since > day -> 422
+PASS U-SINCE unknown field -> 422
+PASS U-SINCE unknown advisory + bad since -> 404
+PASS U-SINCE bad since + stale day -> 422 (body before stale_time)
+PASS U-SINCE since before publication (4 < 5) -> 409 before_publication
+PASS U-SINCE since 0 before publication -> 409 before_publication
+PASS U-SINCE flag day 10 since 7 -> 200, exploited_day 7, keys in order
+PASS U-SINCE replay identical
+PASS U-SINCE flag again (since before publication) -> 409 already_exploited (before before_publication)
+PASS U-SINCE since = published_day -> 200
+PASS U-SINCE since = day -> 200, exploited_day = day
+PASS U-SINCE as_of 6: S1 exploited False (from since on, before the flag was accepted)
+PASS U-SINCE as_of 7: S1 exploited True (from since on, before the flag was accepted)
+PASS U-SINCE as_of 9: S1 exploited True (from since on, before the flag was accepted)
+PASS U-SINCE as_of 10: S1 exploited True (from since on, before the flag was accepted)
+PASS U-SINCE summary as_of 6: S2 x10 (since 5), S1 and S3 not
+PASS U-SINCE summary as_of 7: S1 and S2 x10
+PASS U-SINCE as_of 8 known 9: the flag (accepted day 10) is not in the prefix -> exploited false
+PASS U-SINCE as_of 8 known 10: exploited true
+PASS U-SINCE summary as_of 8 known 9: no flag known
+   (U-SINCE 0.1 s)
+PASS U-AMENDFX as_of 1: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 2: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 3: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 4: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 5: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 6: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 7: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 8: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX as_of 9: (opened_day, fix_by, overdue) per exposure as the amendments say
+PASS U-AMENDFX current read = as_of 9 (severity 95 moves fix_by of the instance opened day 1 to 8: overdue)
+PASS U-AMENDFX current: exposure record keys exactly ['exploited', 'overdue', 'accepted_until']… in order
+PASS U-AMENDFX summary day 9: risk with severity of day 9, x5 for overdue d1/A and d1/C
+PASS U-AMENDFX summary as_of 6: severity 50 of day 6 for A
+PASS U-AMENDFX severity lowered on day 10: C fix_by 0+180, overdue false now
+PASS U-AMENDFX as_of 9 C still fix_by 7, overdue (severity of day 9)
+PASS U-AMENDFX withdrawal answered 200
+PASS U-AMENDFX after withdrawal no exposure to A now
+PASS U-AMENDFX as_of 10 still shows the three A exposures
+PASS U-AMENDFX as_of 11 shows none (withdrawn that day)
+PASS U-AMENDFX a new scan inside A's last ranges does not reopen it
+PASS U-AMENDFX summary after withdrawal counts only C
+PASS U-AMENDFX amended the day it was published, still holding: opened_day 12
+PASS U-AMENDFX an amendment that keeps the version inside continues the same exposure (opened_day 12)
+PASS U-AMENDFX d3 scanned into B's amended ranges opens on the scan's day
+   (U-AMENDFX 0.1 s)
+PASS U-LATE late scan 15 days back (day 5) -> 409 stale_time
+PASS U-LATE other requests keep the §3 rule (release on day 19 -> stale)
+PASS U-LATE late scan 14 days back (day 6) -> 200; answer = the record as it stands (later scan's packages, last_scan_day 10)
+PASS U-LATE GET e1 = the same record
+PASS U-LATE a late scan does not raise the highest day (summary day 20)
+PASS U-LATE highest day still 20: release on day 19 stale, day 20 fine
+PASS U-LATE e1 as_of 5: not exposed
+PASS U-LATE e1 as_of 6: exposed (1.1.0, opened 6)
+PASS U-LATE e1 as_of 9: exposed (1.1.0, opened 6)
+PASS U-LATE e1 as_of 10: not exposed
+PASS U-LATE e1 as_of 7 runs the late scan's 1.1.0, last_scan_day 6
+PASS U-LATE e1 as_of 5: nothing scanned yet
+PASS U-LATE e2: late scan day 8 inside A moves opened_day 12 -> 8, fix_by follows, version the current 1.1.0
+PASS U-LATE e2 as_of 9: version 1.2.0 of the late scan
+PASS U-LATE e3 split: open now with opened_day 15
+PASS U-LATE e3 split: as_of 10 opened 7; as_of 11 and 14 none
+PASS U-LATE e4 before merge: B opened_day 13
+PASS U-LATE e4 merge: one exposure from day 7
+PASS U-LATE e4 as_of 10: exposed, version 1.5.0, opened 7
+PASS U-LATE e4 as_of 7: version 1.0.0 (before the late scan's day)
+PASS U-LATE e5 before: exposed as_of 8
+PASS U-LATE e5 vanish: same-day later scan outside -> not exposed as_of 8
+PASS U-LATE e6 appear: exposed as_of 7..9 (opened 7), not from 10
+PASS U-LATE e6 not exposed now
+PASS U-LATE e7: same-day late scan accepted later -> current packages 1.1.0, last_scan_day 16
+PASS U-LATE e7 open now, opened_day 16
+PASS U-LATE late scan naming a release accepted on day 20 -> 200
+PASS U-LATE late scan of a never-released version -> 409 unknown_release
+PASS U-LATE after the highest day moves to 30, the day-6 scan's key replays its first answer
+PASS U-LATE a new day-6 scan is now stale
+PASS U-LATE day 16 = 30 - 14 accepted for a never-scanned deployment
+PASS U-LATE e9 exposed now from 16
+PASS U-LATE e9: later late scan (18) under a scan of 20: answer shows 20's packages
+PASS U-LATE e9 as_of 19: still the instance from 16 (1.2.0 from 18 keeps it)
+   (U-LATE 0.2 s)
+PASS U-KNOWNV /exposures known without as_of -> 422
+PASS U-KNOWNV /exposures known below as_of -> 422
+PASS U-KNOWNV /exposures known above the highest day -> 422
+PASS U-KNOWNV /exposures known empty -> 422
+PASS U-KNOWNV /exposures known with a sign -> 422
+PASS U-KNOWNV /exposures known with a space -> 422
+PASS U-KNOWNV /exposures known decimal -> 422
+PASS U-KNOWNV /exposures known text -> 422
+PASS U-KNOWNV /exposures known negative -> 422
+PASS U-KNOWNV /exposures bad as_of and bad known -> 422
+PASS U-KNOWNV /exposures known non-ASCII digits -> 422
+PASS U-KNOWNV /exposures as_of 7 known 7 (= highest) answers
+PASS U-KNOWNV /summary known without as_of -> 422
+PASS U-KNOWNV /summary known below as_of -> 422
+PASS U-KNOWNV /summary known above the highest day -> 422
+PASS U-KNOWNV /summary known empty -> 422
+PASS U-KNOWNV /summary known with a sign -> 422
+PASS U-KNOWNV /summary known with a space -> 422
+PASS U-KNOWNV /summary known decimal -> 422
+PASS U-KNOWNV /summary known text -> 422
+PASS U-KNOWNV /summary known negative -> 422
+PASS U-KNOWNV /summary bad as_of and bad known -> 422
+PASS U-KNOWNV /summary known non-ASCII digits -> 422
+PASS U-KNOWNV /summary as_of 7 known 7 (= highest) answers
+PASS U-KNOWNV unknown deployment_id with a bad known -> 404 first
+PASS U-KNOWNV another team's deployment with a bad known -> 404 first
+PASS U-KNOWNV scanner with a bad known -> 403 first
+PASS U-KNOWNV team on /summary with known -> 403
+PASS U-KNOWNV bad limit with a good known -> 422
+PASS U-KNOWNV GET /deployments ignores known (alone)
+PASS U-KNOWNV GET /deployments ignores even a bad known
+PASS U-KNOWNV GET /deployments as_of 4 with known 5 = as_of 4
+   (U-KNOWNV 0.1 s)
+PASS U-KNOWN as_of 4 known 6: k3's late scan (accepted before the first day-7 request) is in, k1's is not
+PASS U-KNOWN as_of 4 known 7: k1 (opened 3) and k3
+PASS U-KNOWN as_of 4 without known = known 7 (the highest)
+PASS U-KNOWN as_of 3 known 3: nothing (the day-3 late scan came later)
+PASS U-KNOWN as_of 4 known 5: k3's late scan is after the first day-6 request -> nothing
+PASS U-KNOWN k1 as known on 7: opened_day 3, version 1.1.0, fix_by 93
+PASS U-KNOWN summary as_of 5 known 6: k2, k3
+PASS U-KNOWN summary as_of 5 known 7: k1, k2, k3
+PASS U-KNOWN as_of 5 known 7: the day-8 flag (since 2) not known: exploited false
+PASS U-KNOWN as_of 5 known 8: exploited true (since 2)
+PASS U-KNOWN as_of 8 known 8: k2 accepted_until 20, others null
+PASS U-KNOWN as_of 7 known 8: acceptance from 8 does not cover 7
+PASS U-KNOWN as_of 9 known 9: severity 95 of day 9 -> k1 fix_by 3+7=10, k3 still exposed, k2 closed on day 9
+PASS U-KNOWN as_of 9 known 10: k3's late day-9 scan known -> only k1
+PASS U-KNOWN as_of 8 known 9: severity at the end of day 8 (50): k1 fix_by 93
+PASS U-KNOWN summary as_of 8 known 8: k2 accepted (weight 0), k1/k3 x10
+PASS U-KNOWN known = highest answers as without known (exposures and summary, every as_of)
+PASS U-KNOWN known read: exposure record keys exactly ['exploited', 'overdue', 'accepted_until']… in order
+PASS U-KNOWN team t1 known read sees only its deployments (k1, k3)
+PASS U-KNOWN paging a known read: limit 1 -> k1 with has_more; after k1/A -> k3, no more
+   (U-KNOWN 0.1 s)
+PASS U-ACCV scanner -> 403
+PASS U-ACCV feed -> 403
+PASS U-ACCV no token -> 401
+PASS U-ACCV missing until -> 422
+PASS U-ACCV missing day -> 422
+PASS U-ACCV missing deployment_id -> 422
+PASS U-ACCV missing advisory_id -> 422
+PASS U-ACCV extra field -> 422
+PASS U-ACCV deployment_id empty -> 422
+PASS U-ACCV deployment_id 65 chars -> 422
+PASS U-ACCV deployment_id with a space -> 422
+PASS U-ACCV advisory_id integer -> 422
+PASS U-ACCV advisory_id null -> 422
+PASS U-ACCV until text -> 422
+PASS U-ACCV until bool -> 422
+PASS U-ACCV until float -> 422
+PASS U-ACCV until below day -> 422
+PASS U-ACCV day negative -> 422
+PASS U-ACCV body a list -> 422
+PASS U-ACCV no key -> 422
+PASS U-ACCV bad body + stale day -> 422 (body before stale)
+PASS U-ACCV stale day -> 409 stale_time
+PASS U-ACCV stale day + unknown deployment -> 409 stale_time (stale before deployment)
+PASS U-ACCV unknown deployment -> 404
+PASS U-ACCV unknown deployment + unknown advisory -> 404 (deployment before not_exposed)
+PASS U-ACCV team t2 on t1's deployment -> 404
+PASS U-ACCV team t2 on t1's deployment, advisory not exposed -> 404 first
+PASS U-ACCV unknown advisory -> 409 not_exposed
+PASS U-ACCV advisory the deployment is not exposed to -> 409 not_exposed
+PASS U-ACCV withdrawn advisory -> 409 not_exposed
+PASS U-ACCV advisory on a package the deployment does not run -> 409 not_exposed
+PASS U-ACCV team t1 on its own deployment -> 201 {acceptance: deployment_id, advisory_id, from, until} in order
+PASS U-ACCV replay -> identical
+PASS U-ACCV same key, other body -> 409 idempotency_key_reuse
+PASS U-ACCV ops on t2's deployment, until = day -> 201
+PASS U-ACCV overlapping acceptance -> 201
+PASS U-ACCV acceptance on a later day raises the highest day
+PASS U-ACCV the not_exposed refusal is recorded: replay after a2 became exposed -> the same 409
+PASS U-ACCV exposure opened and closed today -> 409 not_exposed (not open now)
+   (U-ACCV 0.2 s)
+PASS U-ACCFX as_of 1: accepted_until null
+PASS U-ACCFX as_of 2 and 3: accepted_until 10 (the highest covering until)
+PASS U-ACCFX as_of 4: closed
+PASS U-ACCFX as_of 5: the reopened exposure (opened 5) is covered: accepted_until 10
+PASS U-ACCFX as_of 8: a2/A overdue (fix_by 7), not accepted
+PASS U-ACCFX as_of 10: accepted (until 10), overdue false (fix_by 5+7=12 anyway)
+PASS U-ACCFX as_of 11: accepted_until null
+PASS U-ACCFX as_of 5: exposure record keys exactly ['exploited', 'overdue', 'accepted_until']… in order
+PASS U-ACCFX current: exposure record keys exactly ['exploited', 'overdue', 'accepted_until']… in order
+PASS U-ACCFX now (day 12): a1/A overdue (12 > 12? no) and not accepted
+PASS U-ACCFX day 13: a1/A overdue
+PASS U-ACCFX summary as_of 8: accepted exposure counted open and exploited, not overdue, weight 0
+PASS U-ACCFX past fix_by (7) but accepted on the day read (9): overdue false, accepted_until 20
+PASS U-ACCFX as_of 8 (before the acceptance): overdue true, accepted_until null
+PASS U-ACCFX summary day 9: overdue 0, risk 0, open 1
+   (U-ACCFX 0.2 s)
+PASS U-RULE4ACC plan day 1, 1 slot, the only exposure accepted -> 201, any upgrade allowed or none (D-92)
+PASS U-RULE4ACC plan day 2, 2 slots: r2's unaccepted exposure must be closed (rule 4 counts it; r1's is accepted)
+PASS U-RULE4ACC plan day 11 (acceptance ended): both counted, 2 slots used
+PASS U-RULE4ACC an answered plan never changes: replay after a scan, a late scan, an amendment and an acceptance -> identical (D-87)
+   (U-RULE4ACC 0.1 s)
+PASS U-HIST seed 61: every request answered as modelled; rules 3/4 (accepted left out) on 30 plans
+   seed 61 statuses {('accept', 201): 24, ('accept', 404): 2, ('accept', 409): 4, ('amend', 200): 16, ('change', 200): 6, ('flag', 200): 8, ('flag', 409): 5, ('freeze', 201): 6, ('plan', 201): 30, ('pub', 201): 31, ('release', 201): 68, ('scan', 200): 66, ('scan', 409): 1, ('scan-late', 'sent'): 14, ('scan-now', 'sent'): 52, ('scan-stale', 'sent'): 1, ('token', 200): 2, ('withdraw', 200): 4, ('yank', 200): 9}
+PASS U-HIST seed 61: 135 as_of/known reads of exposures and summary (and deployments every 3rd day) equal the model
+PASS U-HIST seed 61: current exposures equal the model
+PASS U-HIST seed 61: current summary equals the model
+PASS U-HIST seed 61: current deployment records (packages of the last scan by moment, last_scan_day the highest) equal the model
+PASS U-HIST seed 61: all 43 sampled keys (incl. every plan) replay their first answer (1 sent with a team token retired since: 401)
+PASS U-HIST seed 61: known above the highest day -> 422
+PASS U-HIST seed 62: every request answered as modelled; rules 3/4 (accepted left out) on 30 plans
+   seed 62 statuses {('accept', 201): 26, ('accept', 404): 6, ('accept', 409): 3, ('amend', 200): 16, ('change', 200): 9, ('flag', 200): 6, ('flag', 409): 3, ('freeze', 201): 4, ('plan', 201): 30, ('pub', 201): 35, ('release', 201): 65, ('scan', 200): 102, ('scan', 409): 1, ('scan-late', 'sent'): 23, ('scan-now', 'sent'): 79, ('scan-stale', 'sent'): 1, ('token', 200): 3, ('withdraw', 200): 3, ('withdraw', 409): 1, ('yank', 200): 3}
+PASS U-HIST seed 62: 129 as_of/known reads of exposures and summary (and deployments every 3rd day) equal the model
+PASS U-HIST seed 62: current exposures equal the model
+PASS U-HIST seed 62: current summary equals the model
+PASS U-HIST seed 62: current deployment records (packages of the last scan by moment, last_scan_day the highest) equal the model
+PASS U-HIST seed 62: all 42 sampled keys (incl. every plan) replay their first answer (0 sent with a team token retired since: 401)
+PASS U-HIST seed 62: known above the highest day -> 422
+PASS U-HIST seed 63: every request answered as modelled; rules 3/4 (accepted left out) on 30 plans
+   seed 63 statuses {('accept', 201): 26, ('accept', 404): 4, ('accept', 409): 3, ('amend', 200): 13, ('amend', 409): 2, ('change', 200): 8, ('flag', 200): 10, ('flag', 409): 1, ('freeze', 201): 5, ('plan', 201): 30, ('pub', 201): 36, ('release', 201): 77, ('scan', 200): 106, ('scan', 409): 1, ('scan-late', 'sent'): 16, ('scan-now', 'sent'): 90, ('scan-stale', 'sent'): 1, ('token', 200): 2, ('withdraw', 200): 4, ('yank', 200): 2}
+PASS U-HIST seed 63: 134 as_of/known reads of exposures and summary (and deployments every 3rd day) equal the model
+PASS U-HIST seed 63: current exposures equal the model
+PASS U-HIST seed 63: current summary equals the model
+PASS U-HIST seed 63: current deployment records (packages of the last scan by moment, last_scan_day the highest) equal the model
+PASS U-HIST seed 63: all 43 sampled keys (incl. every plan) replay their first answer (0 sent with a team token retired since: 401)
+PASS U-HIST seed 63: known above the highest day -> 422
+   (U-HIST 14.8 s)
+PASS U-XFER4 history built
+PASS U-XFER4 export 200
+PASS U-XFER4 after reset as_of 5 -> 422 (history gone)
+PASS U-XFER4 import 204
+PASS U-XFER4 stage-4 document round-trips exactly
+PASS U-XFER4 after export/import: 96 as_of/known reads of exposures and summary (and deployments every 3rd day) equal the model
+PASS U-XFER4 after export/import: current exposures equal the model
+PASS U-XFER4 after export/import: current summary equals the model
+PASS U-XFER4 after export/import: current deployment records (packages of the last scan by moment, last_scan_day the highest) equal the model
+PASS U-XFER4 after export/import: all 32 sampled keys (incl. every plan) replay their first answer (1 sent with a team token retired since: 401)
+PASS U-XFER4 same state, same plan request -> same plan (export/import)
+PASS U-XFER4 tampered stage-4 export ("day": 3 -> "day": 2) -> 422
+PASS U-XFER4 tampered stage-4 export ("since":  -> "since": 1 + ) -> 422
+PASS U-XFER4 tampered stage-4 export ("until":  -> "until": 9) -> 422
+PASS U-XFER4 tampered stage-4 export ("severity": 95 -> "severity": 96) -> 422
+PASS U-XFER4 4 tamperings tried
+PASS U-XFER4 refused imports changed nothing
+   (U-XFER4 2.3 s)
+PASS U-DUR4 history built
+PASS U-DUR4 healthy after hard kill (0.4036387449596077 s)
+PASS U-DUR4 after hard kill: 94 as_of/known reads of exposures and summary (and deployments every 3rd day) equal the model
+PASS U-DUR4 after hard kill: current exposures equal the model
+PASS U-DUR4 after hard kill: current summary equals the model
+PASS U-DUR4 after hard kill: current deployment records (packages of the last scan by moment, last_scan_day the highest) equal the model
+PASS U-DUR4 after hard kill: all 32 sampled keys (incl. every plan) replay their first answer (0 sent with a team token retired since: 401)
+PASS U-DUR4 export after hard kill equals the export before
+   (U-DUR4 3.7 s)
+PASS U-S3IMPORT stage-3 world built (highest accepted day 9)
+PASS U-S3IMPORT stage-3 export 200
+PASS U-S3IMPORT tampered stage-3 document -> 422
+PASS U-S3IMPORT stage-3 document without its signature -> 422
+PASS U-S3IMPORT refused imports changed nothing
+PASS U-S3IMPORT stage-3 export imported -> 204
+PASS U-S3IMPORT replay of stage-3 key s2i-1 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-2 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-3 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-4 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-5 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-6 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-7 (/deployments/d1/scans) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-8 (/deployments/d2/scans) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-9 (/advisories) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-10 (/advisories) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-11 (/advisories/W1/exploited) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-12 (/yanks) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-13 (/freezes) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-14 (/deployments/d1/changes) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-15 (/tokens) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-16 (/plans) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-17 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-18 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s2i-19 (/deployments/d3/scans) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s3i-20 (/releases) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s3i-21 (/deployments/d3/scans) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s3i-22 (/advisories/H1/exploited) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s3i-23 (/plans) byte-identical
+PASS U-S3IMPORT replay of stage-3 key s3i-24 (/deployments/d2/scans) byte-identical
+PASS U-S3IMPORT every stage-3 read (as_of 0..9 and current: exposures, summary, deployments, advisories) answered identically (stage-4 fields null)
+PASS U-S3IMPORT D-99: summary and deployment reads after the import byte-identical to stage 3's (as_of 0..9 and current)
+PASS U-S3IMPORT scan dated 8 (within 14 days, below the document's highest day) -> 409 stale_time
+PASS U-S3IMPORT known below the document's highest day -> 422
+PASS U-S3IMPORT known below the floor on /exposures -> 422
+PASS U-S3IMPORT known = the document's highest day answers as the stage-3 as_of read
+PASS U-S3IMPORT as_of 0 answers (the stage-3 document's own as_of floor is 0)
+PASS U-S3IMPORT the quarter continues: amendment of an imported advisory -> 200 in stage-4 format
+PASS U-S3IMPORT acceptance of an imported exposure -> 201
+PASS U-S3IMPORT scan dated the document's highest day (9) accepted (late, but not below the floor)
+PASS U-S3IMPORT stage-4 export after a stage-3 import re-imports
+PASS U-S3IMPORT the scan floor travels in the stage-4 document
+PASS U-S3IMPORT the known floor travels in the stage-4 document
+PASS U-S3IMPORT stage-3 plan key still byte-identical after the stage-4 round trip
+PASS U-S3IMPORT after reset every floor is 0 (as_of 0 known 0 answers)
+PASS U-S3IMPORT after reset a scan of day 0 is accepted
+   (U-S3IMPORT 0.4 s)
+PASS U-S12IMPORT stage-2 export imported -> 204
+PASS U-S12IMPORT after a stage-2 import: scan dated 6 (within 14 days) -> 409 stale_time
+PASS U-S12IMPORT as_of below the floor -> 422
+PASS U-S12IMPORT as_of 7 known 7 answers
+PASS U-S12IMPORT scan dated 7 accepted
+PASS U-S12IMPORT stage-1 export imported -> 204
+PASS U-S12IMPORT after a stage-1 import: scan dated 9 -> 409 stale_time
+PASS U-S12IMPORT as_of 10 known 10 answers after a stage-1 import
+   (U-S12IMPORT 0.3 s)
+PASS U-LOAD 606 largest interrupted played (slowest 0.346 s)
+PASS U-LOAD 606 as of 139 known 143: 7390 exposures equal the world's
+PASS U-LOAD 606 as of 111 known 115: 8689 exposures equal the world's
+PASS U-LOAD 606 as of 78 known 87: 8330 exposures equal the world's
+PASS U-LOAD 606 as of 41 known 45: 5636 exposures equal the world's
+PASS U-LOAD 606 as of 55 known 59: 6420 exposures equal the world's
+   load statuses {('exposures', 200): 232, ('amend', 200): 10, ('deployments', 200): 57, ('late', 200): 20, ('summary', 200): 39, ('plan', 201): 1, ('late', 409): 30, ('amend', 409): 12}
+   333 of 401 over 0.5 s; slowest: 1.005 GET /summary  200; 1.003 GET /summary  200; 0.989 GET /exposures  200; 0.977 GET /exposures  200; 0.977 GET /exposures  200; 0.977 GET /deployments/d152  200; 0.968 GET /exposures  200; 0.964 GET /deployments/d254  200
+   by kind (n, median, max): amend 22 0.600 0.918; deployments 57 0.719 0.977; exposures 232 0.803 0.989; late 50 0.736 0.959; plan 1 0.938 0.938; summary 39 0.817 1.005
+   control: 400 GET /health with 50 in flight from the same client, slowest 0.103 s
+FAIL U-LOAD 401 requests (as_of/known reads, late scans 14 days back, amendments, a plan) with 50 in flight: slowest 1.005 s (/summary) < 0.5 s  -- slowest 1.005 ('GET', '/summary', {'as_of': 98, 'known': 119}); bad []
+PASS U-LOAD late scans 14 days back were accepted under load
+   (U-LOAD 185.9 s)
+PASS T-REQV requires null -> 422
+PASS T-REQV requires an object -> 422
+PASS T-REQV requires a string -> 422
+PASS T-REQV requires 11 entries -> 422
+PASS T-REQV entry a string -> 422
+PASS T-REQV entry null -> 422
+PASS T-REQV entry missing range -> 422
+PASS T-REQV entry missing package -> 422
+PASS T-REQV entry with ecosystem -> 422
+PASS T-REQV entry with an extra field -> 422
+PASS T-REQV package upper case -> 422
+PASS T-REQV package empty -> 422
+PASS T-REQV package a number -> 422
+PASS T-REQV package leading dash -> 422
+PASS T-REQV package 65 chars -> 422
+PASS T-REQV own package -> 422
+PASS T-REQV own package among others -> 422
+PASS T-REQV same package twice -> 422
+PASS T-REQV range null -> 422
+PASS T-REQV range a list -> 422
+PASS T-REQV range missing fixed -> 422
+PASS T-REQV range extra field -> 422
+PASS T-REQV range bound a number -> 422
+PASS T-REQV wren bound not wren (1.2) -> 422
+PASS T-REQV wren bound heron syntax (1.0.post1) -> 422
+PASS T-REQV wren bound crane syntax (1:1.0-1) -> 422
+PASS T-REQV wren bound with leading zero -> 422
+PASS T-REQV bound 65 chars -> 422
+PASS T-REQV introduced == fixed -> 422
+PASS T-REQV introduced same version as fixed (build) -> 422
+PASS T-REQV introduced newer than fixed -> 422
+PASS T-REQV plain bound wren pre-release -> 422
+PASS T-REQV plain release (no ecosystem) with heron bound -> 422
+PASS T-REQV heron bound wren pre-release -> 422
+PASS T-REQV heron introduced same as fixed (1.0 vs 1.0.0) -> 422
+PASS T-REQV crane bound starting with a letter -> 422
+PASS T-REQV after all refusals the release app 2.1.0 is new -> 201
+PASS T-REQV bad requires with a stale day -> 422 (body before stale_time)
+PASS T-REQV refused body with key reqv-k1 -> 422
+PASS T-REQV 422 not recorded under the key: same key, valid body -> 201
+PASS T-REQV 10 entries -> 201
+PASS T-REQV empty list -> 201
+PASS T-REQV both bounds null -> 201
+PASS T-REQV only introduced -> 201
+PASS T-REQV only fixed, 64-char bound -> 201
+PASS T-REQV unreleased required package -> 201
+PASS T-REQV heron bounds -> 201
+PASS T-REQV crane bounds -> 201
+PASS T-REQV plain release with requires -> 201
+   (T-REQV 0.3 s)
+PASS T-REQREC release record 201 equal to the spec form
+PASS T-REQREC release record keys in order ecosystem, package, version, day, requires
+PASS T-REQREC requires entries keep the given order; keys package, range; range keys introduced, fixed
+PASS T-REQREC release without requires shows requires [] (plain, ecosystem first)
+PASS T-REQREC requires [] shows []
+PASS T-REQREC same version again with other requires -> 409 already_released
+PASS T-REQREC same version spelled with another build, no requires -> 409 already_released
+PASS T-REQREC yank answer unchanged (no requires)
+PASS T-REQREC requiring a package with no release -> 201
+PASS T-REQREC after export/import the key replays the same bytes
+   (T-REQREC 0.1 s)
+PASS T-REQIDEM first -> 201
+PASS T-REQIDEM same key, same body -> same answer
+PASS T-REQIDEM same key, same body with keys reordered -> same answer
+PASS T-REQIDEM same key, a requirement's range changed -> 409 idempotency_key_reuse
+PASS T-REQIDEM same key, requirements in another order -> 409 idempotency_key_reuse
+PASS T-REQIDEM same key, requires removed -> 409 idempotency_key_reuse
+PASS T-REQIDEM same key, requires [] added to a body that had none -> 409 idempotency_key_reuse
+PASS T-REQIDEM first of ri-2 was 201
+   (T-REQIDEM 0.1 s)
+PASS T-VIA scan v1 -> 200
+PASS T-VIA scan v2 -> 200
+PASS T-VIA scan v3 -> 200
+PASS T-VIA scan v4 -> 200
+PASS T-VIA scan v5 -> 200
+PASS T-VIA scan v6 -> 200
+PASS T-VIA via on v1: chain
+PASS T-VIA via on v2: diamond with two tops (sorted, no repeats)
+PASS T-VIA via on v3: cycle without a top [] and cycle fed by a top
+PASS T-VIA via on v4: unrun required package gives no edge; edge although the requirement does not hold
+PASS T-VIA via on v5: re-spelled version uses the release's requirements; same names in plain are other packages
+PASS T-VIA via on v6: a lone required package is its own top
+PASS T-VIA every exposure record has exactly the stage-3 keys in order
+PASS T-VIA plan accepted
+PASS T-VIA a plan changes no via
+PASS T-VIA rescan to a version without requirements changes the graph (b top, c via b)
+PASS T-VIA via change keeps opened_day and fix_by
+PASS T-VIA team sees via on its own deployment
+PASS T-VIA ecosystem filter keeps via
+   (T-VIA 0.2 s)
+PASS T-EXAMPLE plain example, 3 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE plain example, 3 slots: api and worker to 2.0.0 with libz to 1.1.0 (never 2.0.0)
+PASS T-EXAMPLE plain example, 2 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE plain example, 2 slots: no set fits, nothing moves (any single or pair breaks a requirement)
+PASS T-EXAMPLE plain example, 1 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE plain example, 1 slots: no set fits, nothing moves (any single or pair breaks a requirement)
+PASS T-EXAMPLE plain example, 5 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE plain example, 5 slots: api and worker to 2.0.0 with libz to 1.1.0 (never 2.0.0)
+PASS T-EXAMPLE wren example, 3 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE wren example, 3 slots: api and worker to 2.0.0 with libz to 1.1.0 (never 2.0.0)
+PASS T-EXAMPLE wren example, 2 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE wren example, 2 slots: no set fits, nothing moves (any single or pair breaks a requirement)
+PASS T-EXAMPLE wren example, 1 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE wren example, 1 slots: no set fits, nothing moves (any single or pair breaks a requirement)
+PASS T-EXAMPLE wren example, 5 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE wren example, 5 slots: api and worker to 2.0.0 with libz to 1.1.0 (never 2.0.0)
+PASS T-EXAMPLE wren example on two deployments, 3 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE wren example on two deployments, 4 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE wren example on two deployments, 4 slots: both take the bundle in 3 shared slots (the second joins free)
+PASS T-EXAMPLE plain example on two deployments, 4 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE plain example on two deployments, 4 slots: exactly one full bundle
+PASS T-EXAMPLE plain example with worker 3.0.0, 3 slots: rules 3 and 4 (probe model)
+PASS T-EXAMPLE plain example with worker 3.0.0: a full bundle (libz 1.1.0 with worker 2.0.0, or libz 2.0.0 with worker 3.0.0)
+   (T-EXAMPLE 0.8 s)
+PASS T-RULE3 on-requirement: lib alone breaks app; app 2.0.0 needs lib >= 2.0.0 (1 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 on-requirement: lib alone breaks app; app 2.0.0 needs lib >= 2.0.0 (1 slots): plan is []
+PASS T-RULE3 on-requirement: lib alone breaks app; app 2.0.0 needs lib >= 2.0.0 (2 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 on-requirement: lib alone breaks app; app 2.0.0 needs lib >= 2.0.0 (2 slots): plan is [('app', '2.0.0'), ('lib', '2.0.0')]
+PASS T-RULE3 broken requirement between non-upgraded packages is not checked (1 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 broken requirement between non-upgraded packages is not checked (1 slots): plan is [('z', '1.1.0')]
+PASS T-RULE3 upgrade requiring a package the deployment does not run is never allowed (1 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 upgrade requiring a package the deployment does not run is never allowed (1 slots): plan is []
+PASS T-RULE3 upgrade requiring a package the deployment does not run is never allowed (5 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 upgrade requiring a package the deployment does not run is never allowed (5 slots): plan is []
+PASS T-RULE3 chain of three: c needs b moved, b needs a moved (2 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 chain of three: c needs b moved, b needs a moved (2 slots): plan is []
+PASS T-RULE3 chain of three: c needs b moved, b needs a moved (3 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 chain of three: c needs b moved, b needs a moved (3 slots): plan is [('a', '2.0.0'), ('b', '2.0.0'), ('c', '2.0.0')]
+PASS T-RULE3 of-requirement: closer needs its dependency moved into range (1 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 of-requirement: closer needs its dependency moved into range (1 slots): plan is [] or [('dep', '1.5.0')]
+PASS T-RULE3 of-requirement: closer needs its dependency moved into range (2 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 of-requirement: closer needs its dependency moved into range (2 slots): plan is [('dep', '1.5.0'), ('top', '1.1.0')]
+PASS T-RULE3 oldest closer breaks a requirement; a newer one holds (1 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 oldest closer breaks a requirement; a newer one holds (1 slots): plan is [('lib', '1.2.0')]
+PASS T-RULE3 upgraded package must satisfy a requirement on it that was already broken (1 slots): rules 3 and 4 (probe model)
+PASS T-RULE3 upgraded package must satisfy a requirement on it that was already broken (1 slots): plan is [('lib', '3.0.0')]
+   (T-RULE3 0.5 s)
+PASS T-RULE4 heron pair shared over deployments plus plain singles (1 slots): rules 3 and 4 (probe model)
+PASS T-RULE4 heron pair shared over deployments plus plain singles (2 slots): rules 3 and 4 (probe model)
+PASS T-RULE4 heron pair shared over deployments plus plain singles (3 slots): rules 3 and 4 (probe model)
+PASS T-RULE4 heron pair shared over deployments plus plain singles (4 slots): rules 3 and 4 (probe model)
+PASS T-RULE4 h2 frozen, 10 slots: rules 3 and 4 (probe model)
+PASS T-RULE4 h2 frozen: no upgrade of h2
+PASS T-RULE4 cli 2.0 yanked, 3.0 available (2 slots): rules 3 and 4 (probe model)
+PASS T-RULE4 cli 2.0 yanked: never an upgrade to cli 2.0
+   (T-RULE4 0.4 s)
+PASS T-ASOFV /exposures as_of='' -> 422
+PASS T-ASOFV /summary as_of='' -> 422
+PASS T-ASOFV /deployments/d1 as_of='' -> 422
+PASS T-ASOFV /exposures as_of='' -> 422
+PASS T-ASOFV /exposures as_of='-1' -> 422
+PASS T-ASOFV /summary as_of='-1' -> 422
+PASS T-ASOFV /deployments/d1 as_of='-1' -> 422
+PASS T-ASOFV /exposures as_of='-1' -> 422
+PASS T-ASOFV /exposures as_of='+1' -> 422
+PASS T-ASOFV /summary as_of='+1' -> 422
+PASS T-ASOFV /deployments/d1 as_of='+1' -> 422
+PASS T-ASOFV /exposures as_of='+1' -> 422
+PASS T-ASOFV /exposures as_of=' 1' -> 422
+PASS T-ASOFV /summary as_of=' 1' -> 422
+PASS T-ASOFV /deployments/d1 as_of=' 1' -> 422
+PASS T-ASOFV /exposures as_of=' 1' -> 422
+PASS T-ASOFV /exposures as_of='1 ' -> 422
+PASS T-ASOFV /summary as_of='1 ' -> 422
+PASS T-ASOFV /deployments/d1 as_of='1 ' -> 422
+PASS T-ASOFV /exposures as_of='1 ' -> 422
+PASS T-ASOFV /exposures as_of='1.0' -> 422
+PASS T-ASOFV /summary as_of='1.0' -> 422
+PASS T-ASOFV /deployments/d1 as_of='1.0' -> 422
+PASS T-ASOFV /exposures as_of='1.0' -> 422
+PASS T-ASOFV /exposures as_of='1e0' -> 422
+PASS T-ASOFV /summary as_of='1e0' -> 422
+PASS T-ASOFV /deployments/d1 as_of='1e0' -> 422
+PASS T-ASOFV /exposures as_of='1e0' -> 422
+PASS T-ASOFV /exposures as_of='abc' -> 422
+PASS T-ASOFV /summary as_of='abc' -> 422
+PASS T-ASOFV /deployments/d1 as_of='abc' -> 422
+PASS T-ASOFV /exposures as_of='abc' -> 422
+PASS T-ASOFV /exposures as_of='0x1' -> 422
+PASS T-ASOFV /summary as_of='0x1' -> 422
+PASS T-ASOFV /deployments/d1 as_of='0x1' -> 422
+PASS T-ASOFV /exposures as_of='0x1' -> 422
+PASS T-ASOFV /exposures as_of='5' -> 422
+PASS T-ASOFV /summary as_of='5' -> 422
+PASS T-ASOFV /deployments/d1 as_of='5' -> 422
+PASS T-ASOFV /exposures as_of='5' -> 422
+PASS T-ASOFV /exposures as_of='99999999999999999999' -> 422
+PASS T-ASOFV /summary as_of='99999999999999999999' -> 422
+PASS T-ASOFV /deployments/d1 as_of='99999999999999999999' -> 422
+PASS T-ASOFV /exposures as_of='99999999999999999999' -> 422
+PASS T-ASOFV /exposures as_of='１' -> 422
+PASS T-ASOFV /summary as_of='１' -> 422
+PASS T-ASOFV /deployments/d1 as_of='１' -> 422
+PASS T-ASOFV /exposures as_of='１' -> 422
+PASS T-ASOFV /exposures as_of='٣' -> 422
+PASS T-ASOFV /summary as_of='٣' -> 422
+PASS T-ASOFV /deployments/d1 as_of='٣' -> 422
+PASS T-ASOFV /exposures as_of='٣' -> 422
+PASS T-ASOFV /exposures as_of='1,2' -> 422
+PASS T-ASOFV /summary as_of='1,2' -> 422
+PASS T-ASOFV /deployments/d1 as_of='1,2' -> 422
+PASS T-ASOFV /exposures as_of='1,2' -> 422
+PASS T-ASOFV /exposures as_of='true' -> 422
+PASS T-ASOFV /summary as_of='true' -> 422
+PASS T-ASOFV /deployments/d1 as_of='true' -> 422
+PASS T-ASOFV /exposures as_of='true' -> 422
+PASS T-ASOFV /exposures as_of=0 -> 200
+PASS T-ASOFV /summary as_of=0 -> 200
+PASS T-ASOFV /deployments/d1 as_of=0 -> 200
+PASS T-ASOFV /exposures as_of=1 -> 200
+PASS T-ASOFV /summary as_of=1 -> 200
+PASS T-ASOFV /deployments/d1 as_of=1 -> 200
+PASS T-ASOFV /exposures as_of=3 -> 200
+PASS T-ASOFV /summary as_of=3 -> 200
+PASS T-ASOFV /deployments/d1 as_of=3 -> 200
+PASS T-ASOFV /exposures as_of=4 -> 200
+PASS T-ASOFV /summary as_of=4 -> 200
+PASS T-ASOFV /deployments/d1 as_of=4 -> 200
+PASS T-ASOFV as_of = highest day answers the current summary
+PASS T-ASOFV no token, bad as_of -> 401
+PASS T-ASOFV team token on summary with bad as_of -> 403
+PASS T-ASOFV feed token on exposures with bad as_of -> 403
+PASS T-ASOFV unknown deployment_id with bad as_of -> 404
+PASS T-ASOFV another team's deployment_id with bad as_of -> 404
+PASS T-ASOFV unknown deployment path with bad as_of -> 404
+PASS T-ASOFV another team's deployment path with bad as_of -> 404
+PASS T-ASOFV feed on deployment with bad as_of -> 403
+PASS T-ASOFV bad limit and good as_of -> 422
+PASS T-ASOFV bad after and good as_of -> 422
+PASS T-ASOFV bad ecosystem and good as_of -> 422
+PASS T-ASOFV unknown params still ignored with as_of
+PASS T-ASOFV deployment as of day 1 (before its first scan): last_scan_day null, no packages
+PASS T-ASOFV team reads its deployment as of day 2
+PASS T-ASOFV as of day 3 (advisory published day 4) no exposures
+PASS T-ASOFV summary as of 0: day 0, zeros
+PASS T-ASOFV after reset as_of=0 answers
+PASS T-ASOFV after reset as_of=1 -> 422
+   (T-ASOFV 0.1 s)
+PASS T-ASOFH step on day 0 accepted
+PASS T-ASOFH step on day 1 accepted
+PASS T-ASOFH step on day 2 accepted
+PASS T-ASOFH step on day 3 accepted
+PASS T-ASOFH step on day 3 accepted
+PASS T-ASOFH step on day 5 accepted
+PASS T-ASOFH step on day 6 accepted
+PASS T-ASOFH step on day 7 accepted
+PASS T-ASOFH step on day 7 accepted
+PASS T-ASOFH step on day 12 accepted
+PASS T-ASOFH as of day 0 (before the advisory): exposures
+PASS T-ASOFH as of day 0: summary
+PASS T-ASOFH as of day 1 (opened by publication): exposures
+PASS T-ASOFH as of day 1: summary
+PASS T-ASOFH as of day 2 (exploited from its day): exposures
+PASS T-ASOFH as of day 2: summary
+PASS T-ASOFH as of day 3 (closed and reopened the same day: new instance): exposures
+PASS T-ASOFH as of day 3: summary
+PASS T-ASOFH as of day 4 (): exposures
+PASS T-ASOFH as of day 4: summary
+PASS T-ASOFH as of day 5 (criticality change from its day): exposures
+PASS T-ASOFH as of day 5: summary
+PASS T-ASOFH as of day 6 (re-spelled version keeps the instance, via back to app): exposures
+PASS T-ASOFH as of day 6: summary
+PASS T-ASOFH as of day 7 (closed and reopened on day 7): exposures
+PASS T-ASOFH as of day 7: summary
+PASS T-ASOFH as of day 11 (not yet overdue (fix_by 14)): exposures
+PASS T-ASOFH as of day 11: summary
+PASS T-ASOFH as of day 12 (current state): exposures
+PASS T-ASOFH as of day 12: summary
+PASS T-ASOFH deployment as of day 3: the second scan of the day, last_scan_day 3, criticality 3
+PASS T-ASOFH deployment as of day 5: criticality 5 and windows [2] from the change
+PASS T-ASOFH deployment as of day 6: re-spelled text as scanned
+PASS T-ASOFH never-scanned deployment: last_scan_day null
+PASS T-ASOFH as_of above the highest day (12) -> 422
+PASS T-ASOFH as of day 15 overdue (15 > 14)
+PASS T-ASOFH as of day 14 not overdue (14 = fix_by)
+PASS T-ASOFH summary as of 15: risk x10 x5
+   (T-ASOFH 0.1 s)
+PASS T-ASOF seed 31: every request accepted as modelled; rules 3/4 (sets, slots), freezes, yanks on 24 plans
+PASS T-ASOF seed 31: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 24 days
+PASS T-ASOF seed 31: current summary equals the model's last day
+PASS T-ASOF seed 31: current exposures (with via) equal the model's last day
+PASS T-ASOF seed 31: as_of above the highest day -> 422
+PASS T-ASOF seed 32: every request accepted as modelled; rules 3/4 (sets, slots), freezes, yanks on 24 plans
+PASS T-ASOF seed 32: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 24 days
+PASS T-ASOF seed 32: current summary equals the model's last day
+PASS T-ASOF seed 32: current exposures (with via) equal the model's last day
+PASS T-ASOF seed 32: as_of above the highest day -> 422
+PASS T-ASOF seed 33: every request accepted as modelled; rules 3/4 (sets, slots), freezes, yanks on 24 plans
+PASS T-ASOF seed 33: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 24 days
+PASS T-ASOF seed 33: current summary equals the model's last day
+PASS T-ASOF seed 33: current exposures (with via) equal the model's last day
+PASS T-ASOF seed 33: as_of above the highest day -> 422
+   (T-ASOF 5.2 s)
+PASS T-XFER3 history built
+PASS T-XFER3 export 200
+PASS T-XFER3 after reset as_of=5 -> 422 (history gone)
+PASS T-XFER3 import 204
+PASS T-XFER3 stage-3 document round-trips exactly
+PASS T-XFER3 after export/import: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 18 days
+PASS T-XFER3 after import all 24 sampled keys replay
+PASS T-XFER3 same state, same plan request -> same plan (export/import)
+PASS T-XFER3 tampered stage-3 export ("day": 3 -> "day": 2) -> 422
+PASS T-XFER3 tampered stage-3 export ("criticality": 1 -> "criticality": 2) -> 422
+PASS T-XFER3 refused imports changed nothing (as_of 3 summary)
+   (T-XFER3 1.4 s)
+PASS T-DUR3 history built
+PASS T-DUR3 healthy after hard kill within 60 s (0.4 s)
+PASS T-DUR3 after hard kill: every as_of read (exposures with via, summary, deployments, filters, teams) equals the model on 18 days
+PASS T-DUR3 after hard kill all 27 sampled keys (incl. every plan) replay their first answer
+PASS T-DUR3 export after hard kill equals the export before
+   (T-DUR3 2.0 s)
+PASS T-S2IMPORT stage-2 world: the last scan is refused (unknown release) and the stale release too
+PASS T-S2IMPORT stage-2 export 200
+PASS T-S2IMPORT tampered stage-2 document -> 422
+PASS T-S2IMPORT stage-2 document without its signature -> 422
+PASS T-S2IMPORT refused imports changed nothing
+PASS T-S2IMPORT stage-2 export imported -> 204
+PASS T-S2IMPORT replay of stage-2 key s2i-1 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-2 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-3 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-4 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-5 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-6 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-7 (/deployments/d1/scans) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-8 (/deployments/d2/scans) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-9 (/advisories) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-10 (/advisories) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-11 (/advisories/W1/exploited) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-12 (/yanks) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-13 (/freezes) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-14 (/deployments/d1/changes) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-15 (/tokens) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-16 (/plans) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-17 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-18 (/releases) byte-identical
+PASS T-S2IMPORT replay of stage-2 key s2i-19 (/deployments/d3/scans) byte-identical
+PASS T-S2IMPORT summary carried over
+PASS T-S2IMPORT exposures carried over (opened_day, fix_by, exploited) with via added
+PASS T-S2IMPORT imported releases require nothing: every package is its own top
+PASS T-S2IMPORT deployment d1 carried over
+PASS T-S2IMPORT deployment d2 carried over
+PASS T-S2IMPORT deployment d3 carried over
+PASS T-S2IMPORT as_of below the document's highest day (6) -> 422
+PASS T-S2IMPORT as_of 0 -> 422
+PASS T-S2IMPORT deployment as_of below floor -> 422
+PASS T-S2IMPORT as_of = the document's highest day answers the current state
+PASS T-S2IMPORT exposures as_of the floor equal the current ones
+PASS T-S2IMPORT highest day carried over (release on day 6 -> stale)
+PASS T-S2IMPORT retired team token 401
+PASS T-S2IMPORT yank carried over (already_yanked)
+PASS T-S2IMPORT plan of day 7 exists
+PASS T-S2IMPORT new request answers in stage-3 format
+PASS T-S2IMPORT quarter continues: plan day 8 -> 201, no d2 (frozen 6..9), nothing to yanked hz 2.0
+PASS T-S2IMPORT as_of the new day answers
+PASS T-S2IMPORT as_of the floor still answers after new requests
+PASS T-S2IMPORT stage-3 export after a stage-2 import re-imports
+PASS T-S2IMPORT the floor travels in the stage-3 document (as_of 6 -> 422)
+PASS T-S2IMPORT stage-2 key still byte-identical after the stage-3 round trip
+PASS T-S2IMPORT after reset the floor is 0
+   (T-S2IMPORT 0.2 s)
+PASS T-S1IMPORT stage-1 export imported -> 204
+PASS T-S1IMPORT replay of stage-1 key dur-1 byte-identical
+PASS T-S1IMPORT replay of stage-1 key dur-2 byte-identical
+PASS T-S1IMPORT replay of stage-1 key dur-3 byte-identical
+PASS T-S1IMPORT replay of stage-1 key dur-4 byte-identical
+PASS T-S1IMPORT replay of stage-1 key dur-5 byte-identical
+PASS T-S1IMPORT stage-1 exposures plain with via = own package
+PASS T-S1IMPORT as_of below the stage-1 document's highest day (10) -> 422
+PASS T-S1IMPORT as_of 10 (floor) answers
+PASS T-S1IMPORT new release after a stage-1 import carries requires
+   (T-S1IMPORT 0.2 s)
+PASS Q-ECO heron release 201 record exact, ecosystem before package
+PASS Q-ECO release without ecosystem -> plain in the record
+PASS Q-ECO same name and version in wren is another package -> 201
+PASS Q-ECO same name in crane -> 201
+PASS Q-ECO plain libz 1.0.0 again (explicit plain) -> 409 already_released
+PASS Q-ECO release ecosystem None -> 422
+PASS Q-ECO advisory ecosystem None -> 422
+PASS Q-ECO scan entry ecosystem None -> 422
+PASS Q-ECO yank ecosystem None -> 422
+PASS Q-ECO release ecosystem '' -> 422
+PASS Q-ECO advisory ecosystem '' -> 422
+PASS Q-ECO scan entry ecosystem '' -> 422
+PASS Q-ECO yank ecosystem '' -> 422
+PASS Q-ECO release ecosystem 'Plain' -> 422
+PASS Q-ECO advisory ecosystem 'Plain' -> 422
+PASS Q-ECO scan entry ecosystem 'Plain' -> 422
+PASS Q-ECO yank ecosystem 'Plain' -> 422
+PASS Q-ECO release ecosystem 'PLAIN' -> 422
+PASS Q-ECO advisory ecosystem 'PLAIN' -> 422
+PASS Q-ECO scan entry ecosystem 'PLAIN' -> 422
+PASS Q-ECO yank ecosystem 'PLAIN' -> 422
+PASS Q-ECO release ecosystem 'npm' -> 422
+PASS Q-ECO advisory ecosystem 'npm' -> 422
+PASS Q-ECO scan entry ecosystem 'npm' -> 422
+PASS Q-ECO yank ecosystem 'npm' -> 422
+PASS Q-ECO release ecosystem 1 -> 422
+PASS Q-ECO advisory ecosystem 1 -> 422
+PASS Q-ECO scan entry ecosystem 1 -> 422
+PASS Q-ECO yank ecosystem 1 -> 422
+PASS Q-ECO release ecosystem ['plain'] -> 422
+PASS Q-ECO advisory ecosystem ['plain'] -> 422
+PASS Q-ECO scan entry ecosystem ['plain'] -> 422
+PASS Q-ECO yank ecosystem ['plain'] -> 422
+PASS Q-ECO release ecosystem {'x': 1} -> 422
+PASS Q-ECO advisory ecosystem {'x': 1} -> 422
+PASS Q-ECO scan entry ecosystem {'x': 1} -> 422
+PASS Q-ECO yank ecosystem {'x': 1} -> 422
+PASS Q-ECO release ecosystem ' plain' -> 422
+PASS Q-ECO advisory ecosystem ' plain' -> 422
+PASS Q-ECO scan entry ecosystem ' plain' -> 422
+PASS Q-ECO yank ecosystem ' plain' -> 422
+PASS Q-ECO advisory 201 record with ecosystem
+PASS Q-ECO advisory without ecosystem -> plain
+PASS Q-ECO GET advisory carries ecosystem
+PASS Q-ECO exploited answer carries ecosystem
+PASS Q-ECO scan with libz in four ecosystems -> 200, packages ordered crane, heron, plain, wren
+PASS Q-ECO order is ecosystem first, then package (crane libb before plain liba)
+PASS Q-ECO scan listing wren libz twice -> 422
+PASS Q-ECO scan listing plain libz implicitly and explicitly -> 422
+PASS Q-ECO scan of heron libz 1.0.0 (released only in plain/wren/crane) -> 409 unknown_release
+PASS Q-ECO wren advisory exposes only the wren package; plain advisory only the plain one
+PASS Q-ECO exposure record exact with ecosystem before package
+PASS Q-ECO plan upgrade carries ecosystem (wren libz -> 1.1.0)
+   (Q-ECO 0.1 s)
+PASS Q-PAGE2 24 exposures (3 deployments x 4 ecosystems x 2)
+PASS Q-PAGE2 ecosystem=plain: exactly that ecosystem's exposures, in order
+PASS Q-PAGE2 ecosystem=plain limit 2: filter before paging, has_more
+PASS Q-PAGE2 ecosystem=plain after: continues within the filtered list
+PASS Q-PAGE2 ecosystem=wren: exactly that ecosystem's exposures, in order
+PASS Q-PAGE2 ecosystem=wren limit 2: filter before paging, has_more
+PASS Q-PAGE2 ecosystem=wren after: continues within the filtered list
+PASS Q-PAGE2 ecosystem=heron: exactly that ecosystem's exposures, in order
+PASS Q-PAGE2 ecosystem=heron limit 2: filter before paging, has_more
+PASS Q-PAGE2 ecosystem=heron after: continues within the filtered list
+PASS Q-PAGE2 ecosystem=crane: exactly that ecosystem's exposures, in order
+PASS Q-PAGE2 ecosystem=crane limit 2: filter before paging, has_more
+PASS Q-PAGE2 ecosystem=crane after: continues within the filtered list
+PASS Q-PAGE2 team t1 with ecosystem=heron: only own deployments
+PASS Q-PAGE2 ecosystem with deployment_id
+PASS Q-PAGE2 ecosystem='' -> 422
+PASS Q-PAGE2 ecosystem='Plain' -> 422
+PASS Q-PAGE2 ecosystem='x' -> 422
+PASS Q-PAGE2 ecosystem='plain,wren' -> 422
+PASS Q-PAGE2 ecosystem=' plain' -> 422
+PASS Q-PAGE2 unknown deployment_id + bad ecosystem -> 404 first (D-27, D-19)
+PASS Q-PAGE2 other team's deployment_id + bad ecosystem -> 404
+PASS Q-PAGE2 ecosystem ok + bad limit -> 422
+   (Q-PAGE2 0.1 s)
+PASS Q-VER plain '0.0.0' valid -> 201 kept as written
+PASS Q-VER plain '1.2.3' valid -> 201 kept as written
+PASS Q-VER plain '999999999.999999999.999999999' valid -> 201 kept as written
+PASS Q-VER wren '1.4.0' valid -> 201 kept as written
+PASS Q-VER wren '1.4.0-rc.2' valid -> 201 kept as written
+PASS Q-VER wren '1.4.0+exp.7' valid -> 201 kept as written
+PASS Q-VER wren '1.4.0-rc.2+exp.7' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0-0' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0-a-b.c' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0+001' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0+0.0' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0-x.7.z.92' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0--' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0-0a' valid -> 201 kept as written
+PASS Q-VER wren '1.0.0-999999999' valid -> 201 kept as written
+PASS Q-VER wren '999999999.0.0' valid -> 201 kept as written
+PASS Q-VER heron '2.0' valid -> 201 kept as written
+PASS Q-VER heron '1.4.2' valid -> 201 kept as written
+PASS Q-VER heron '1!0.3' valid -> 201 kept as written
+PASS Q-VER heron '2.0rc1' valid -> 201 kept as written
+PASS Q-VER heron '2.0.post3' valid -> 201 kept as written
+PASS Q-VER heron '3.1.dev0' valid -> 201 kept as written
+PASS Q-VER heron '1' valid -> 201 kept as written
+PASS Q-VER heron '1.2.3.4.5' valid -> 201 kept as written
+PASS Q-VER heron '0!0' valid -> 201 kept as written
+PASS Q-VER heron '1.0a0' valid -> 201 kept as written
+PASS Q-VER heron '1.0b9' valid -> 201 kept as written
+PASS Q-VER heron '1.0rc123456789' valid -> 201 kept as written
+PASS Q-VER heron '1.0.post0' valid -> 201 kept as written
+PASS Q-VER heron '1.0.dev0' valid -> 201 kept as written
+PASS Q-VER heron '123456789!1' valid -> 201 kept as written
+PASS Q-VER heron '1.2.3.4.5.post1' valid -> 201 kept as written
+PASS Q-VER crane '1.2' valid -> 201 kept as written
+PASS Q-VER crane '1.2-3' valid -> 201 kept as written
+PASS Q-VER crane '2:0.9~rc1-1' valid -> 201 kept as written
+PASS Q-VER crane '1.10+dfsg.1' valid -> 201 kept as written
+PASS Q-VER crane '1' valid -> 201 kept as written
+PASS Q-VER crane '1.000000001' valid -> 201 kept as written
+PASS Q-VER crane '1~' valid -> 201 kept as written
+PASS Q-VER crane '1.0-~' valid -> 201 kept as written
+PASS Q-VER crane '0:1' valid -> 201 kept as written
+PASS Q-VER crane '1.0-a' valid -> 201 kept as written
+PASS Q-VER crane '1.0-0' valid -> 201 kept as written
+PASS Q-VER crane '1.0+~.~' valid -> 201 kept as written
+PASS Q-VER crane '123456789:1' valid -> 201 kept as written
+PASS Q-VER crane '1.0-1.2+3~4' valid -> 201 kept as written
+PASS Q-VER crane '000000001' valid -> 201 kept as written
+PASS Q-VER crane '1a' valid -> 201 kept as written
+PASS Q-VER crane '1.0-A.b' valid -> 201 kept as written
+PASS Q-VER plain '1.0' invalid -> 422
+PASS Q-VER plain '1.0.0.0' invalid -> 422
+PASS Q-VER plain '01.0.0' invalid -> 422
+PASS Q-VER plain '1.00.0' invalid -> 422
+PASS Q-VER plain '1.0.0-rc1' invalid -> 422
+PASS Q-VER plain ' 1.0.0' invalid -> 422
+PASS Q-VER plain '1.0.0 ' invalid -> 422
+PASS Q-VER plain '1234567890.0.0' invalid -> 422
+PASS Q-VER plain '' invalid -> 422
+PASS Q-VER plain '1..0' invalid -> 422
+PASS Q-VER plain '1.0.0+b' invalid -> 422
+PASS Q-VER plain '1:1.0.0' invalid -> 422
+PASS Q-VER plain '1!1.0.0' invalid -> 422
+PASS Q-VER plain 123 invalid -> 422
+PASS Q-VER plain None invalid -> 422
+PASS Q-VER plain ['1.0'] invalid -> 422
+PASS Q-VER wren '1.0' invalid -> 422
+PASS Q-VER wren '01.0.0' invalid -> 422
+PASS Q-VER wren '1.0.0-' invalid -> 422
+PASS Q-VER wren '1.0.0+' invalid -> 422
+PASS Q-VER wren '1.0.0-01' invalid -> 422
+PASS Q-VER wren '1.0.0-a..b' invalid -> 422
+PASS Q-VER wren '1.0.0-a_b' invalid -> 422
+PASS Q-VER wren '1.0.0+a+b' invalid -> 422
+PASS Q-VER wren '1.0.0-rc.1+' invalid -> 422
+PASS Q-VER wren 'v1.0.0' invalid -> 422
+PASS Q-VER wren '1.0.0-a.00' invalid -> 422
+PASS Q-VER wren '1234567890.0.0' invalid -> 422
+PASS Q-VER wren '1.0.0-1234567890' invalid -> 422
+PASS Q-VER wren '1.0.0-rc.1 ' invalid -> 422
+PASS Q-VER wren '1.0.0.0' invalid -> 422
+PASS Q-VER wren '1.0.0-é' invalid -> 422
+PASS Q-VER wren '' invalid -> 422
+PASS Q-VER wren '1.0.0+b..1' invalid -> 422
+PASS Q-VER wren '1.0.0-.a' invalid -> 422
+PASS Q-VER wren 123 invalid -> 422
+PASS Q-VER wren None invalid -> 422
+PASS Q-VER wren ['1.0'] invalid -> 422
+PASS Q-VER heron '01.0' invalid -> 422
+PASS Q-VER heron '1.01' invalid -> 422
+PASS Q-VER heron '1.2.3.4.5.6' invalid -> 422
+PASS Q-VER heron '2.0rc' invalid -> 422
+PASS Q-VER heron '2.0-rc1' invalid -> 422
+PASS Q-VER heron '2.0.post' invalid -> 422
+PASS Q-VER heron '2.0a1.post1' invalid -> 422
+PASS Q-VER heron '2.0.dev1a1' invalid -> 422
+PASS Q-VER heron 'v1' invalid -> 422
+PASS Q-VER heron '1!' invalid -> 422
+PASS Q-VER heron '!1' invalid -> 422
+PASS Q-VER heron '01!1.0' invalid -> 422
+PASS Q-VER heron '1.0RC1' invalid -> 422
+PASS Q-VER heron '1.0c1' invalid -> 422
+PASS Q-VER heron '1.0.a1' invalid -> 422
+PASS Q-VER heron '1.0post1' invalid -> 422
+PASS Q-VER heron '1.0dev1' invalid -> 422
+PASS Q-VER heron '1.0.rc1' invalid -> 422
+PASS Q-VER heron '' invalid -> 422
+PASS Q-VER heron '1.' invalid -> 422
+PASS Q-VER heron '.1' invalid -> 422
+PASS Q-VER heron '1.0 ' invalid -> 422
+PASS Q-VER heron '1.0a01' invalid -> 422
+PASS Q-VER heron '1.0+local' invalid -> 422
+PASS Q-VER heron '1234567890' invalid -> 422
+PASS Q-VER heron '1.0-1' invalid -> 422
+PASS Q-VER heron '1:1.0' invalid -> 422
+PASS Q-VER heron 123 invalid -> 422
+PASS Q-VER heron None invalid -> 422
+PASS Q-VER heron ['1.0'] invalid -> 422
+PASS Q-VER crane 'a1.0' invalid -> 422
+PASS Q-VER crane '' invalid -> 422
+PASS Q-VER crane '1.0-' invalid -> 422
+PASS Q-VER crane '-1' invalid -> 422
+PASS Q-VER crane '1:2:3' invalid -> 422
+PASS Q-VER crane '1.0-1-2' invalid -> 422
+PASS Q-VER crane '1.1234567890' invalid -> 422
+PASS Q-VER crane '1.0-1234567890' invalid -> 422
+PASS Q-VER crane '01:1.0' invalid -> 422
+PASS Q-VER crane '1.0_1' invalid -> 422
+PASS Q-VER crane '1.0 ' invalid -> 422
+PASS Q-VER crane ':1.0' invalid -> 422
+PASS Q-VER crane '1:' invalid -> 422
+PASS Q-VER crane '1:a' invalid -> 422
+PASS Q-VER crane '1.0/1' invalid -> 422
+PASS Q-VER crane '1234567890:1.0' invalid -> 422
+PASS Q-VER crane '~1' invalid -> 422
+PASS Q-VER crane '.1' invalid -> 422
+PASS Q-VER crane '1.0-1:2' invalid -> 422
+PASS Q-VER crane 123 invalid -> 422
+PASS Q-VER crane None invalid -> 422
+PASS Q-VER crane ['1.0'] invalid -> 422
+PASS Q-VER wren 64-character version -> 201
+PASS Q-VER wren 65-character version -> 422
+PASS Q-VER wren 65-character range bound -> 422
+PASS Q-VER wren 64-character version -> 201
+PASS Q-VER wren 65-character version -> 422
+PASS Q-VER wren 65-character range bound -> 422
+PASS Q-VER heron 64-character version -> 201
+PASS Q-VER heron 65-character version -> 422
+PASS Q-VER heron 65-character range bound -> 422
+PASS Q-VER crane 64-character version -> 201
+PASS Q-VER crane 65-character version -> 422
+PASS Q-VER crane 65-character range bound -> 422
+PASS Q-VER crane 64-character version -> 201
+PASS Q-VER crane 65-character version -> 422
+PASS Q-VER crane 65-character range bound -> 422
+PASS Q-VER plain: 0.0.0 older than 0.0.1 (range accepted)
+PASS Q-VER plain: 0.0.1 not older than 0.0.0 (range refused)
+PASS Q-VER plain: 0.0.1 older than 0.1.0 (range accepted)
+PASS Q-VER plain: 0.1.0 not older than 0.0.1 (range refused)
+PASS Q-VER plain: 0.1.0 older than 0.9.0 (range accepted)
+PASS Q-VER plain: 0.9.0 not older than 0.1.0 (range refused)
+PASS Q-VER plain: 0.9.0 older than 0.10.0 (range accepted)
+PASS Q-VER plain: 0.10.0 not older than 0.9.0 (range refused)
+PASS Q-VER plain: 0.10.0 older than 1.0.0 (range accepted)
+PASS Q-VER plain: 1.0.0 not older than 0.10.0 (range refused)
+PASS Q-VER plain: 1.0.0 older than 1.9.9 (range accepted)
+PASS Q-VER plain: 1.9.9 not older than 1.0.0 (range refused)
+PASS Q-VER plain: 1.9.9 older than 1.10.0 (range accepted)
+PASS Q-VER plain: 1.10.0 not older than 1.9.9 (range refused)
+PASS Q-VER plain: 1.10.0 older than 10.0.0 (range accepted)
+PASS Q-VER plain: 10.0.0 not older than 1.10.0 (range refused)
+PASS Q-VER plain: 10.0.0 older than 999999999.0.0 (range accepted)
+PASS Q-VER plain: 999999999.0.0 not older than 10.0.0 (range refused)
+PASS Q-VER wren: 1.0.0-A older than 1.0.0-Z (range accepted)
+PASS Q-VER wren: 1.0.0-Z not older than 1.0.0-A (range refused)
+PASS Q-VER wren: 1.0.0-Z older than 1.0.0-a (range accepted)
+PASS Q-VER wren: 1.0.0-a not older than 1.0.0-Z (range refused)
+PASS Q-VER wren: 1.0.0-a older than 1.0.0-a.a (range accepted)
+PASS Q-VER wren: 1.0.0-a.a not older than 1.0.0-a (range refused)
+PASS Q-VER wren: 1.0.0-a.a older than 1.0.0-a.0 (range accepted)
+PASS Q-VER wren: 1.0.0-a.0 not older than 1.0.0-a.a (range refused)
+PASS Q-VER wren: 1.0.0-a.0 older than 1.0.0-a.1 (range accepted)
+PASS Q-VER wren: 1.0.0-a.1 not older than 1.0.0-a.0 (range refused)
+PASS Q-VER wren: 1.0.0-a.1 older than 1.0.0-a.2 (range accepted)
+PASS Q-VER wren: 1.0.0-a.2 not older than 1.0.0-a.1 (range refused)
+PASS Q-VER wren: 1.0.0-a.2 older than 1.0.0-a.10 (range accepted)
+PASS Q-VER wren: 1.0.0-a.10 not older than 1.0.0-a.2 (range refused)
+PASS Q-VER wren: 1.0.0-a.10 older than 1.0.0-a-b (range accepted)
+PASS Q-VER wren: 1.0.0-a-b not older than 1.0.0-a.10 (range refused)
+PASS Q-VER wren: 1.0.0-a-b older than 1.0.0-b (range accepted)
+PASS Q-VER wren: 1.0.0-b not older than 1.0.0-a-b (range refused)
+PASS Q-VER wren: 1.0.0-b older than 1.0.0-rc10 (range accepted)
+PASS Q-VER wren: 1.0.0-rc10 not older than 1.0.0-b (range refused)
+PASS Q-VER wren: 1.0.0-rc10 older than 1.0.0-rc9 (range accepted)
+PASS Q-VER wren: 1.0.0-rc9 not older than 1.0.0-rc10 (range refused)
+PASS Q-VER wren: 1.0.0-rc9 older than 1.0.0-0 (range accepted)
+PASS Q-VER wren: 1.0.0-0 not older than 1.0.0-rc9 (range refused)
+PASS Q-VER wren: 1.0.0-0 older than 1.0.0-0.a (range accepted)
+PASS Q-VER wren: 1.0.0-0.a not older than 1.0.0-0 (range refused)
+PASS Q-VER wren: 1.0.0-0.a older than 1.0.0-1 (range accepted)
+PASS Q-VER wren: 1.0.0-1 not older than 1.0.0-0.a (range refused)
+PASS Q-VER wren: 1.0.0-1 older than 1.0.0-2 (range accepted)
+PASS Q-VER wren: 1.0.0-2 not older than 1.0.0-1 (range refused)
+PASS Q-VER wren: 1.0.0-2 older than 1.0.0-10 (range accepted)
+PASS Q-VER wren: 1.0.0-10 not older than 1.0.0-2 (range refused)
+PASS Q-VER wren: 1.0.0-10 older than 1.0.0 (range accepted)
+PASS Q-VER wren: 1.0.0 not older than 1.0.0-10 (range refused)
+PASS Q-VER wren: 1.0.0 older than 1.0.1-rc.1 (range accepted)
+PASS Q-VER wren: 1.0.1-rc.1 not older than 1.0.0 (range refused)
+PASS Q-VER wren: 1.0.1-rc.1 older than 1.0.1 (range accepted)
+PASS Q-VER wren: 1.0.1 not older than 1.0.1-rc.1 (range refused)
+PASS Q-VER wren: 1.0.1 older than 1.1.0 (range accepted)
+PASS Q-VER wren: 1.1.0 not older than 1.0.1 (range refused)
+PASS Q-VER wren: 1.1.0 older than 1.10.0 (range accepted)
+PASS Q-VER wren: 1.10.0 not older than 1.1.0 (range refused)
+PASS Q-VER wren: 1.10.0 older than 2.0.0-0 (range accepted)
+PASS Q-VER wren: 2.0.0-0 not older than 1.10.0 (range refused)
+PASS Q-VER wren: 2.0.0-0 older than 2.0.0 (range accepted)
+PASS Q-VER wren: 2.0.0 not older than 2.0.0-0 (range refused)
+PASS Q-VER wren: 1.4.0+exp.7 same as 1.4.0 -> range [1.4.0+exp.7,1.4.0) refused
+PASS Q-VER wren: 1.4.0-rc.2+exp.7 same as 1.4.0-rc.2 -> range [1.4.0-rc.2+exp.7,1.4.0-rc.2) refused
+PASS Q-VER wren: 1.0.0+a same as 1.0.0+b -> range [1.0.0+a,1.0.0+b) refused
+PASS Q-VER heron: 1.0.dev0 older than 1.0.dev1 (range accepted)
+PASS Q-VER heron: 1.0.dev1 not older than 1.0.dev0 (range refused)
+PASS Q-VER heron: 1.0.dev1 older than 1.0a0 (range accepted)
+PASS Q-VER heron: 1.0a0 not older than 1.0.dev1 (range refused)
+PASS Q-VER heron: 1.0a0 older than 1.0a1 (range accepted)
+PASS Q-VER heron: 1.0a1 not older than 1.0a0 (range refused)
+PASS Q-VER heron: 1.0a1 older than 1.0a10 (range accepted)
+PASS Q-VER heron: 1.0a10 not older than 1.0a1 (range refused)
+PASS Q-VER heron: 1.0a10 older than 1.0b1 (range accepted)
+PASS Q-VER heron: 1.0b1 not older than 1.0a10 (range refused)
+PASS Q-VER heron: 1.0b1 older than 1.0rc0 (range accepted)
+PASS Q-VER heron: 1.0rc0 not older than 1.0b1 (range refused)
+PASS Q-VER heron: 1.0rc0 older than 1.0rc2 (range accepted)
+PASS Q-VER heron: 1.0rc2 not older than 1.0rc0 (range refused)
+PASS Q-VER heron: 1.0rc2 older than 1.0 (range accepted)
+PASS Q-VER heron: 1.0 not older than 1.0rc2 (range refused)
+PASS Q-VER heron: 1.0 older than 1.0.post0 (range accepted)
+PASS Q-VER heron: 1.0.post0 not older than 1.0 (range refused)
+PASS Q-VER heron: 1.0.post0 older than 1.0.post1 (range accepted)
+PASS Q-VER heron: 1.0.post1 not older than 1.0.post0 (range refused)
+PASS Q-VER heron: 1.0.post1 older than 1.0.0.1.dev0 (range accepted)
+PASS Q-VER heron: 1.0.0.1.dev0 not older than 1.0.post1 (range refused)
+PASS Q-VER heron: 1.0.0.1.dev0 older than 1.0.0.1 (range accepted)
+PASS Q-VER heron: 1.0.0.1 not older than 1.0.0.1.dev0 (range refused)
+PASS Q-VER heron: 1.0.0.1 older than 1.1a1 (range accepted)
+PASS Q-VER heron: 1.1a1 not older than 1.0.0.1 (range refused)
+PASS Q-VER heron: 1.1a1 older than 1.1 (range accepted)
+PASS Q-VER heron: 1.1 not older than 1.1a1 (range refused)
+PASS Q-VER heron: 1.1 older than 1.9 (range accepted)
+PASS Q-VER heron: 1.9 not older than 1.1 (range refused)
+PASS Q-VER heron: 1.9 older than 1.10 (range accepted)
+PASS Q-VER heron: 1.10 not older than 1.9 (range refused)
+PASS Q-VER heron: 1.10 older than 2 (range accepted)
+PASS Q-VER heron: 2 not older than 1.10 (range refused)
+PASS Q-VER heron: 2 older than 3 (range accepted)
+PASS Q-VER heron: 3 not older than 2 (range refused)
+PASS Q-VER heron: 3 older than 1!0 (range accepted)
+PASS Q-VER heron: 1!0 not older than 3 (range refused)
+PASS Q-VER heron: 1!0 older than 1!0.0.1 (range accepted)
+PASS Q-VER heron: 1!0.0.1 not older than 1!0 (range refused)
+PASS Q-VER heron: 1!0.0.1 older than 2!0.dev0 (range accepted)
+PASS Q-VER heron: 2!0.dev0 not older than 1!0.0.1 (range refused)
+PASS Q-VER heron: 2.0 same as 2.0.0 -> range [2.0,2.0.0) refused
+PASS Q-VER heron: 1 same as 1.0.0.0.0 -> range [1,1.0.0.0.0) refused
+PASS Q-VER heron: 0!1.0 same as 1.0 -> range [0!1.0,1.0) refused
+PASS Q-VER heron: 1.0a1 same as 1.0.0a1 -> range [1.0a1,1.0.0a1) refused
+PASS Q-VER heron: 1.0.post1 same as 1.0.0.post1 -> range [1.0.post1,1.0.0.post1) refused
+PASS Q-VER heron: 2.0rc1 same as 0!2.0.0rc1 -> range [2.0rc1,0!2.0.0rc1) refused
+PASS Q-VER crane: 1.0~~ older than 1.0~ (range accepted)
+PASS Q-VER crane: 1.0~ not older than 1.0~~ (range refused)
+PASS Q-VER crane: 1.0~ older than 1.0~a (range accepted)
+PASS Q-VER crane: 1.0~a not older than 1.0~ (range refused)
+PASS Q-VER crane: 1.0~a older than 1.0 (range accepted)
+PASS Q-VER crane: 1.0 not older than 1.0~a (range refused)
+PASS Q-VER crane: 1.0 older than 1.0-1 (range accepted)
+PASS Q-VER crane: 1.0-1 not older than 1.0 (range refused)
+PASS Q-VER crane: 1.0-1 older than 1.0-1.1 (range accepted)
+PASS Q-VER crane: 1.0-1.1 not older than 1.0-1 (range refused)
+PASS Q-VER crane: 1.0-1.1 older than 1.0-2 (range accepted)
+PASS Q-VER crane: 1.0-2 not older than 1.0-1.1 (range refused)
+PASS Q-VER crane: 1.0-2 older than 1.0A (range accepted)
+PASS Q-VER crane: 1.0A not older than 1.0-2 (range refused)
+PASS Q-VER crane: 1.0A older than 1.0Z (range accepted)
+PASS Q-VER crane: 1.0Z not older than 1.0A (range refused)
+PASS Q-VER crane: 1.0Z older than 1.0a (range accepted)
+PASS Q-VER crane: 1.0a not older than 1.0Z (range refused)
+PASS Q-VER crane: 1.0a older than 1.0z (range accepted)
+PASS Q-VER crane: 1.0z not older than 1.0a (range refused)
+PASS Q-VER crane: 1.0z older than 1.0. (range accepted)
+PASS Q-VER crane: 1.0. not older than 1.0z (range refused)
+PASS Q-VER crane: 1.0. older than 1.0.+ (range accepted)
+PASS Q-VER crane: 1.0.+ not older than 1.0. (range refused)
+PASS Q-VER crane: 1.0.+ older than 1.0+ (range accepted)
+PASS Q-VER crane: 1.0+ not older than 1.0.+ (range refused)
+PASS Q-VER crane: 1.0+ older than 1.1 (range accepted)
+PASS Q-VER crane: 1.1 not older than 1.0+ (range refused)
+PASS Q-VER crane: 1.1 older than 1.1.1 (range accepted)
+PASS Q-VER crane: 1.1.1 not older than 1.1 (range refused)
+PASS Q-VER crane: 1.1.1 older than 1.9 (range accepted)
+PASS Q-VER crane: 1.9 not older than 1.1.1 (range refused)
+PASS Q-VER crane: 1.9 older than 1.10 (range accepted)
+PASS Q-VER crane: 1.10 not older than 1.9 (range refused)
+PASS Q-VER crane: 1.10 older than 9 (range accepted)
+PASS Q-VER crane: 9 not older than 1.10 (range refused)
+PASS Q-VER crane: 9 older than 10 (range accepted)
+PASS Q-VER crane: 10 not older than 9 (range refused)
+PASS Q-VER crane: 10 older than 1:0 (range accepted)
+PASS Q-VER crane: 1:0 not older than 10 (range refused)
+PASS Q-VER crane: 1:0 older than 1:0-0.1 (range accepted)
+PASS Q-VER crane: 1:0-0.1 not older than 1:0 (range refused)
+PASS Q-VER crane: 1:0-0.1 older than 2:0~ (range accepted)
+PASS Q-VER crane: 2:0~ not older than 1:0-0.1 (range refused)
+PASS Q-VER crane: 1.2 same as 1.2-0 -> range [1.2,1.2-0) refused
+PASS Q-VER crane: 0:1.2 same as 1.2 -> range [0:1.2,1.2) refused
+PASS Q-VER crane: 1.02 same as 1.2 -> range [1.02,1.2) refused
+PASS Q-VER crane: 1.2-01 same as 1.2-1 -> range [1.2-01,1.2-1) refused
+PASS Q-VER crane: 1.000 same as 1.0 -> range [1.000,1.0) refused
+PASS Q-VER crane: 0:1.0-0 same as 1.0 -> range [0:1.0-0,1.0) refused
+PASS Q-VER crane: 1.0-00 same as 1.0 -> range [1.0-00,1.0) refused
+PASS Q-VER plain: range [1.0.0,0.1.0) -> 422
+PASS Q-VER plain: range [1.9.9,0.0.0) -> 422
+PASS Q-VER plain: range [0.0.1,10.0.0) -> 201
+PASS Q-VER plain: range [0.0.1,1.0.0) -> 201
+PASS Q-VER plain: range [999999999.0.0,0.0.0) -> 422
+PASS Q-VER plain: range [10.0.0,0.9.0) -> 422
+PASS Q-VER plain: range [0.0.0,0.0.1) -> 201
+PASS Q-VER plain: range [1.9.9,999999999.0.0) -> 201
+PASS Q-VER plain: range [0.0.1,0.9.0) -> 201
+PASS Q-VER plain: range [0.0.1,10.0.0) -> 201
+PASS Q-VER plain: range [1.9.9,0.0.0) -> 422
+PASS Q-VER plain: range [999999999.0.0,0.0.1) -> 422
+PASS Q-VER plain: range [0.9.0,0.0.0) -> 422
+PASS Q-VER plain: range [999999999.0.0,1.9.9) -> 422
+PASS Q-VER plain: range [0.0.0,0.9.0) -> 201
+PASS Q-VER plain: range [0.0.0,10.0.0) -> 201
+PASS Q-VER plain: range [0.1.0,0.10.0) -> 201
+PASS Q-VER plain: range [1.9.9,0.1.0) -> 422
+PASS Q-VER plain: range [10.0.0,0.0.1) -> 422
+PASS Q-VER plain: range [999999999.0.0,0.10.0) -> 422
+PASS Q-VER plain: range [10.0.0,0.1.0) -> 422
+PASS Q-VER plain: range [0.0.1,0.9.0) -> 201
+PASS Q-VER plain: range [1.0.0,0.0.1) -> 422
+PASS Q-VER plain: range [10.0.0,0.0.1) -> 422
+PASS Q-VER plain: range [999999999.0.0,0.0.0) -> 422
+PASS Q-VER wren: range [1.0.1,1.0.0-a.2) -> 422
+PASS Q-VER wren: range [1.0.0-2,1.10.0) -> 201
+PASS Q-VER wren: range [1.0.0,1.0.0-0.a) -> 422
+PASS Q-VER wren: range [1.4.0+exp.7,1.0.0-rc10) -> 422
+PASS Q-VER wren: range [1.0.0-1,1.0.1-rc.1) -> 201
+PASS Q-VER wren: range [1.0.0+b,1.0.0-1) -> 422
+PASS Q-VER wren: range [1.0.0-rc9,1.0.0-b) -> 422
+PASS Q-VER wren: range [1.0.0-a.10,1.4.0) -> 201
+PASS Q-VER wren: range [1.0.0-a.1,2.0.0-0) -> 201
+PASS Q-VER wren: range [1.4.0+exp.7,1.0.0-a.10) -> 422
+PASS Q-VER wren: range [1.0.0-a,1.0.1-rc.1) -> 201
+PASS Q-VER wren: range [1.0.0-b,1.0.0-10) -> 201
+PASS Q-VER wren: range [1.0.0-2,1.0.0+a) -> 201
+PASS Q-VER wren: range [1.0.0-rc10,2.0.0) -> 201
+PASS Q-VER wren: range [1.0.0-1,1.0.0-b) -> 422
+PASS Q-VER wren: range [1.0.1,1.0.0-a) -> 422
+PASS Q-VER wren: range [1.0.0-a.a,1.0.0-10) -> 201
+PASS Q-VER wren: range [1.0.0-0.a,1.0.0-a.1) -> 422
+PASS Q-VER wren: range [1.4.0+exp.7,1.0.0-rc10) -> 422
+PASS Q-VER wren: range [1.0.0-a.0,1.0.0+b) -> 201
+PASS Q-VER wren: range [1.0.0-2,1.0.0-0.a) -> 422
+PASS Q-VER wren: range [1.0.0-Z,1.10.0) -> 201
+PASS Q-VER wren: range [1.0.0-a,1.4.0+exp.7) -> 201
+PASS Q-VER wren: range [1.0.0,1.0.1-rc.1) -> 201
+PASS Q-VER wren: range [1.4.0,1.0.0+a) -> 422
+PASS Q-VER heron: range [1!0.0.1,2!0.dev0) -> 201
+PASS Q-VER heron: range [2.0,1.0.0.post1) -> 422
+PASS Q-VER heron: range [1.0.0a1,1.0a10) -> 201
+PASS Q-VER heron: range [1.0b1,2) -> 201
+PASS Q-VER heron: range [1.0.post1,1.0a10) -> 422
+PASS Q-VER heron: range [1.0a1,1!0) -> 201
+PASS Q-VER heron: range [1.0a1,3) -> 201
+PASS Q-VER heron: range [1,2.0) -> 201
+PASS Q-VER heron: range [1.0.dev1,1.0.0a1) -> 201
+PASS Q-VER heron: range [2.0,1.0.post1) -> 422
+PASS Q-VER heron: range [1.0rc2,1.0.0.post1) -> 201
+PASS Q-VER heron: range [1.0a1,1.1a1) -> 201
+PASS Q-VER heron: range [3,1.0) -> 422
+PASS Q-VER heron: range [1.9,1.0.0.0.0) -> 422
+PASS Q-VER heron: range [1.0.0.0.0,1.0.0.post1) -> 201
+PASS Q-VER heron: range [1.0b1,1.0.post1) -> 201
+PASS Q-VER heron: range [1.0a1,1.0.0.0.0) -> 201
+PASS Q-VER heron: range [2,1.0) -> 422
+PASS Q-VER heron: range [1.0,2) -> 201
+PASS Q-VER heron: range [0!1.0,2.0) -> 201
+PASS Q-VER heron: range [1,1.1) -> 201
+PASS Q-VER heron: range [1.0.post0,1.0b1) -> 422
+PASS Q-VER heron: range [1.0.0.1.dev0,1.0.post0) -> 422
+PASS Q-VER heron: range [1.1,1.0.dev0) -> 422
+PASS Q-VER heron: range [1.0.0.post1,1.0.0.1.dev0) -> 201
+PASS Q-VER crane: range [1.9,9) -> 201
+PASS Q-VER crane: range [1.0~~,1.0a) -> 201
+PASS Q-VER crane: range [1.2,1.0) -> 422
+PASS Q-VER crane: range [1.2,1.0) -> 422
+PASS Q-VER crane: range [1:0,1.0Z) -> 422
+PASS Q-VER crane: range [1.0,1.0) -> 422
+PASS Q-VER crane: range [1.2-01,1.0-00) -> 422
+PASS Q-VER crane: range [0:1.2,1.0-2) -> 422
+PASS Q-VER crane: range [1.2-1,0:1.2) -> 422
+PASS Q-VER crane: range [1.0,1.0.+) -> 201
+PASS Q-VER crane: range [1.0-1,1.0+) -> 201
+PASS Q-VER crane: range [1.2,1.0z) -> 422
+PASS Q-VER crane: range [1.0A,1:0-0.1) -> 201
+PASS Q-VER crane: range [1.0,1.0-2) -> 201
+PASS Q-VER crane: range [1.0~~,1.0) -> 201
+PASS Q-VER crane: range [1.0a,1.0) -> 422
+PASS Q-VER crane: range [1.0-2,1.2) -> 201
+PASS Q-VER crane: range [1.0~,1.0-1) -> 201
+PASS Q-VER crane: range [1.0+,1.2-0) -> 201
+PASS Q-VER crane: range [1.0a,1.9) -> 201
+PASS Q-VER crane: range [2:0~,1.2) -> 422
+PASS Q-VER crane: range [1.2-1,1.0A) -> 422
+PASS Q-VER crane: range [1.0A,1.000) -> 422
+PASS Q-VER crane: range [1.2-01,1.2-1) -> 422
+PASS Q-VER crane: range [1.2-1,10) -> 201
+PASS Q-VER plain advisory with heron bound 2.0 -> 422
+PASS Q-VER heron advisory with bound 2.0 -> 201
+PASS Q-VER crane bound in wren advisory -> 422
+PASS Q-VER wren 1.0.0-rc.1 inside [1.0.0-rc.2, 1.0.0) is False
+PASS Q-VER wren 1.0.0-rc.2 inside [1.0.0-rc.2, 1.0.0) is True
+PASS Q-VER wren 1.0.0 inside [1.0.0-rc.2, 1.0.0) is False
+PASS Q-VER wren 1.0.1 inside [1.0.0-rc.2, 1.0.0) is False
+PASS Q-VER crane 1.0~rc1 inside [1.0, 1.0+b1) is False
+PASS Q-VER crane 1.0 inside [1.0, 1.0+b1) is True
+PASS Q-VER crane 1.0-1 inside [1.0, 1.0+b1) is True
+PASS Q-VER crane 1.0+b1 inside [1.0, 1.0+b1) is False
+PASS Q-VER heron 2.0rc1 inside [2.0, 2.1.dev0) is False
+PASS Q-VER heron 2.0 inside [2.0, 2.1.dev0) is True
+PASS Q-VER heron 2.0.post1 inside [2.0, 2.1.dev0) is True
+PASS Q-VER heron 2.1.dev0 inside [2.0, 2.1.dev0) is False
+PASS Q-VER heron 2.0: plan upgrades to a newer closer (2.1.dev0), never 2.0rc1
+   (Q-VER 1.2 s)
+PASS Q-SAME heron: 2.0.0 after 2.0 -> 409 already_released
+PASS Q-SAME heron: 0!2.0 after 2.0 -> 409 already_released
+PASS Q-SAME crane: 1.2-0 after 1.2 -> 409 already_released
+PASS Q-SAME crane: 0:1.2 after 1.2 -> 409 already_released
+PASS Q-SAME crane: 1.02 after 1.2 -> 409 already_released
+PASS Q-SAME wren: 1.4.0+b1 after 1.4.0 -> 409 already_released
+PASS Q-SAME wren: 1.5.0+y after 1.5.0+x -> 409 already_released
+PASS Q-SAME ranges kept as published (1.0.0 / 2.1.0)
+PASS Q-SAME scan of 1.0.0.0 (released as 1.0) -> 200, kept as the scan wrote it
+PASS Q-SAME exposure opened, version as scanned
+PASS Q-SAME re-spelled scan: version text changes, opened_day and fix_by do not (D-31)
+PASS Q-SAME deployment packages as the latest scan wrote them
+PASS Q-SAME plan names the release as released (2.1, not 2.1.0)
+PASS Q-SAME yank of 2.1.0.0 names the release as released (2.1)
+PASS Q-SAME scan of an unreleased version (heron libz 1.1) -> 409 unknown_release
+PASS Q-SAME crane scan 0:1.0 matches release 1.0-0
+PASS Q-SAME wren scan 1.0.0+other matches release 1.0.0+b1
+PASS Q-SAME no newer release -> no upgrade
+   (Q-SAME 0.2 s)
+PASS Q-SLOT slots 1: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 1: plain upgrades <= slots used
+PASS Q-SLOT slots 2: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 2: plain upgrades <= slots used
+PASS Q-SLOT slots 3: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 3: plain upgrades <= slots used
+PASS Q-SLOT slots 5: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 5: plain upgrades <= slots used
+PASS Q-SLOT slots 7: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 7: plain upgrades <= slots used
+PASS Q-SLOT slots 8: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 8: plain upgrades <= slots used
+PASS Q-SLOT slots 20: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 20: every exposure gets an upgrade (18 upgrades)
+PASS Q-SLOT slots 20: plain upgrades <= slots used
+PASS Q-SLOT slots 0: rules 3/4 counted in slots hold
+PASS Q-SLOT slots 0: plain upgrades <= slots used
+PASS Q-SLOT rule 4 with 2 slots: no closable exposure left while under 2 slots
+PASS Q-SLOT slots counted, not upgrades (plan has 12 upgrades in 2 slots)
+PASS Q-SLOT slot count model: spec example takes 3 slots
+PASS Q-SLOT a plain exposure with no plain closer: rules hold (a heron upgrade closes nothing of it) (D-39)
+   (Q-SLOT 1.0 s)
+PASS Q-YANK yank without token -> 401
+PASS Q-YANK scanner yank -> 403
+PASS Q-YANK ops yank -> 403
+PASS Q-YANK team yank -> 403
+PASS Q-YANK scanner yank with bad body -> 403 (permission before body)
+PASS Q-YANK yank extra field -> 422
+PASS Q-YANK yank missing version -> 422
+PASS Q-YANK yank missing day -> 422
+PASS Q-YANK yank missing package -> 422
+PASS Q-YANK yank invalid heron version -> 422
+PASS Q-YANK yank day -1 -> 422
+PASS Q-YANK yank day string -> 422
+PASS Q-YANK yank bad package name -> 422
+PASS Q-YANK yank version number -> 422
+PASS Q-YANK yank without Idempotency-Key -> 422
+PASS Q-YANK yank with 201-char key -> 422
+PASS Q-YANK yank of an unreleased version -> 409 unknown_release
+PASS Q-YANK yank in the wrong ecosystem -> 409 unknown_release
+PASS Q-YANK yank of plain libz 2.0 (not a plain version) -> 422
+PASS Q-YANK before the yank the plan may use 2.0
+PASS Q-YANK yank 2.0.0 -> 200 record names 2.0 as released
+PASS Q-YANK yank key replay -> same answer
+PASS Q-YANK same key, other body -> 409 idempotency_key_reuse
+PASS Q-YANK yank again (same text) -> 409 already_yanked
+PASS Q-YANK yank again (other spelling 0!2) -> 409 already_yanked
+PASS Q-YANK yank at a stale day -> 409 stale_time (before state)
+PASS Q-YANK yank of unknown release at a stale day -> stale_time
+PASS Q-YANK plan made before the yank replays unchanged
+PASS Q-YANK after the yank no plan moves to 2.0 (any spelling); d3 still gets a closer (2.1 or 3.0)
+PASS Q-YANK every closer yanked -> no upgrade
+PASS Q-YANK a scan may still report a yanked release -> 200
+PASS Q-YANK exposures on unyanked versions as before
+PASS Q-YANK yank raised the highest day (release at day 2 -> stale)
+PASS Q-YANK plain yank without ecosystem -> 200 with ecosystem plain
+PASS Q-YANK the only unyanked closer 4.0 is used (d3; d1/d2 not windowed on day 4)
+   (Q-YANK 0.1 s)
+PASS Q-FREEZE freeze without token -> 401
+PASS Q-FREEZE feed freeze -> 403
+PASS Q-FREEZE scanner freeze -> 403
+PASS Q-FREEZE freeze extra field -> 422
+PASS Q-FREEZE freeze missing until -> 422
+PASS Q-FREEZE freeze missing from -> 422
+PASS Q-FREEZE freeze missing deployment_id -> 422
+PASS Q-FREEZE freeze from < day -> 422
+PASS Q-FREEZE freeze until < from -> 422
+PASS Q-FREEZE freeze from string -> 422
+PASS Q-FREEZE freeze until float -> 422
+PASS Q-FREEZE freeze deployment_id number -> 422
+PASS Q-FREEZE freeze deployment_id 'a b' (D-47) -> 422
+PASS Q-FREEZE freeze deployment_id empty (D-47) -> 422
+PASS Q-FREEZE freeze deployment_id 65 chars (D-47) -> 422
+PASS Q-FREEZE freeze day -1 -> 422
+PASS Q-FREEZE freeze ecosystem field -> 422
+PASS Q-FREEZE freeze without Idempotency-Key -> 422
+PASS Q-FREEZE team freezes own deployment -> 201 exact
+PASS Q-FREEZE freeze key replay -> same answer
+PASS Q-FREEZE same key, other body -> 409 idempotency_key_reuse
+PASS Q-FREEZE team freezes another team's deployment -> 404
+PASS Q-FREEZE 404 recorded under the key: replay -> same 404 (D-34)
+PASS Q-FREEZE ops freezes unknown deployment -> 404
+PASS Q-FREEZE malformed deployment_id at a stale day -> 422 (D-47 body step)
+PASS Q-FREEZE ops freezes any deployment -> 201
+PASS Q-FREEZE from < day at a stale day -> 422 (body before stale_time)
+PASS Q-FREEZE unknown deployment at a stale day -> 409 stale_time (state after stale)
+PASS Q-FREEZE other team's deployment at a stale day -> stale_time
+PASS Q-FREEZE freeze raised the highest day (release at day 1 -> stale)
+PASS Q-FREEZE overlapping freeze -> 201
+PASS Q-FREEZE day 2: frozen d1 gets nothing, d2 and d3 (windows include day 2? d3 every day) upgraded
+PASS Q-FREEZE day 3: d1 and d3 frozen (from == until == 3 counts)
+PASS Q-FREEZE day 4: d1 frozen (until inclusive)
+PASS Q-FREEZE day 5: freeze over, d1 upgraded again
+PASS Q-FREEZE freezes do not change the deployment record
+PASS Q-FREEZE freeze starting in the future -> 201
+PASS Q-FREEZE day 8: future freeze not yet in effect for d2
+PASS Q-FREEZE day 9: d2 frozen
+   (Q-FREEZE 0.1 s)
+PASS Q-RULES seed 5: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULES seed 5: exposures (with version text as scanned) equal the model every day
+PASS Q-RULES seed 6: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULES seed 6: exposures (with version text as scanned) equal the model every day
+PASS Q-RULES seed 7: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULES seed 7: exposures (with version text as scanned) equal the model every day
+   (Q-RULES 4.0 s)
+PASS Q-GROUP group A slots 0: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 0: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 0: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 1: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 1: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 1: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 2: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 2: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 2: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 3: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 3: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 3: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 10: rules 3/4 in slots, freeze, yank hold
+PASS Q-GROUP group A slots 10: no upgrade of unwindowed g6 or frozen g7
+PASS Q-GROUP group A slots 10: no upgrade to the yanked 3.0 under any spelling
+PASS Q-GROUP group A slots 10: every windowed, unfrozen member has a heron upgrade (rule 4 with joins)
+PASS Q-GROUP group A: same state (export/import) gives the same plan
+PASS Q-GROUP group B slots 1 crane True: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 2 crane True: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 5 crane True: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 5 crane True: all six wren members upgraded (free joins required under slots)
+PASS Q-GROUP group B slots 5: crane exposure closed too
+PASS Q-GROUP group B slots 5 crane False: rules 3/4 in slots hold
+PASS Q-GROUP group B slots 5 crane False: all six wren members upgraded (free joins required under slots)
+PASS Q-GROUP group B slots 1 crane False: rules 3/4 in slots hold
+PASS Q-GROUP group B: g1 (frozen from tomorrow) joins today, g2 (window moved off today) does not
+PASS Q-GROUP group B day 8: rules hold with g1 frozen
+   (Q-GROUP 1.2 s)
+PASS Q-RULESG seed 8 day 9: same state (export/import) gives the same plan
+PASS Q-RULESG seed 8 day 20: same state (export/import) gives the same plan
+PASS Q-RULESG seed 8: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULESG seed 8: exposures (with version text as scanned) equal the model every day
+PASS Q-RULESG seed 9 day 9: same state (export/import) gives the same plan
+PASS Q-RULESG seed 9 day 20: same state (export/import) gives the same plan
+PASS Q-RULESG seed 9: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULESG seed 9: exposures (with version text as scanned) equal the model every day
+PASS Q-RULESG seed 10 day 9: same state (export/import) gives the same plan
+PASS Q-RULESG seed 10 day 20: same state (export/import) gives the same plan
+PASS Q-RULESG seed 10: rules 3/4 in slots, freezes, yanks on 28 plans; every request accepted
+PASS Q-RULESG seed 10: exposures (with version text as scanned) equal the model every day
+   (Q-RULESG 6.5 s)
+PASS Q-XFER export 200
+PASS Q-XFER import 204
+PASS Q-XFER stage-2 document round-trips exactly (export after import equals the import)
+PASS Q-XFER after import: summary same as before
+PASS Q-XFER after import: exposures same as before
+PASS Q-XFER after import: H1 same as before
+PASS Q-XFER after import: d1 same as before
+PASS Q-XFER after import: d2 same as before
+PASS Q-XFER after import: d3 same as before
+PASS Q-XFER after import: key w-1 (/releases) replays first answer
+PASS Q-XFER after import: key w-2 (/releases) replays first answer
+PASS Q-XFER after import: key w-3 (/releases) replays first answer
+PASS Q-XFER after import: key w-4 (/releases) replays first answer
+PASS Q-XFER after import: key w-5 (/deployments/d1/scans) replays first answer
+PASS Q-XFER after import: key w-6 (/deployments/d3/scans) replays first answer
+PASS Q-XFER after import: key w-7 (/advisories) replays first answer
+PASS Q-XFER after import: key w-8 (/yanks) replays first answer
+PASS Q-XFER after import: key w-9 (/freezes) replays first answer
+PASS Q-XFER after import: key w-10 (/freezes) replays first answer
+PASS Q-XFER after import: key w-11 (/yanks) replays first answer
+PASS Q-XFER after import: key w-12 (/plans) replays first answer
+PASS Q-XFER after import: yank still in force (already_yanked)
+PASS Q-XFER after import: day 4 plan: d3 (freeze over) to 3.0, yanked 2.0 still excluded
+PASS Q-XFER after import: highest day kept
+PASS Q-XFER tampered export (freeze until changed) -> 422
+PASS Q-XFER failed imports changed nothing
+   (Q-XFER 0.1 s)
+PASS Q-DASH-SERVE GET /dashboard without token -> 200
+PASS Q-DASH-SERVE Content-Type text/html; charset=utf-8
+PASS Q-DASH-SERVE served within 1 s (0.001 s)
+PASS Q-DASH-SERVE no external URL in the page
+PASS Q-DASH-SERVE page contains data-testid dashboard-token
+PASS Q-DASH-SERVE page contains data-testid dashboard-open
+PASS Q-DASH-SERVE page contains data-testid dashboard-refresh
+PASS Q-DASH-SERVE page contains data-testid exposures-ecosystem
+PASS Q-DASH-SERVE dashboard with a bad token is still 200 (needs no token)
+   (Q-DASH-SERVE 0.0 s)
+PASS Q-AUTH2 POST /yanks unknown token -> 401
+PASS Q-AUTH2 POST /freezes unknown token -> 401
+PASS Q-AUTH2 GET /yanks -> 405
+PASS Q-AUTH2 GET /freezes -> 405
+PASS Q-AUTH2 POST /dashboard -> 405
+   (Q-AUTH2 0.0 s)
+PASS Q-S1IMPORT stage-1 export 200
+PASS Q-S1IMPORT tampered stage-1 document -> 422
+PASS Q-S1IMPORT stage-1 document without its signature -> 422
+PASS Q-S1IMPORT refused imports changed nothing
+PASS Q-S1IMPORT stage-1 export imported -> 204
+PASS Q-S1IMPORT replay of stage-1 key dur-1 (/releases) byte-identical
+PASS Q-S1IMPORT replay of stage-1 key dur-2 (/tokens) byte-identical
+PASS Q-S1IMPORT replay of stage-1 key dur-3 (/deployments/d3/scans) byte-identical
+PASS Q-S1IMPORT replay of stage-1 key dur-4 (/releases) byte-identical
+PASS Q-S1IMPORT replay of stage-1 key dur-5 (/plans) byte-identical
+PASS Q-S1IMPORT replay of stage-1 key s1-x1 (/advisories/A9/exploited) byte-identical
+PASS Q-S1IMPORT replay of stage-1 key s1-x2 (/deployments/d2/changes) byte-identical
+PASS Q-S1IMPORT replay of stage-1 key s1-x3 (/releases) byte-identical
+PASS Q-S1IMPORT summary carried over
+PASS Q-S1IMPORT exposures carried over (with opened_day/fix_by), ecosystem plain
+PASS Q-S1IMPORT deployment d1 carried over, packages plain
+PASS Q-S1IMPORT deployment d2 carried over, packages plain
+PASS Q-S1IMPORT deployment d3 carried over, packages plain
+PASS Q-S1IMPORT advisory A9 carried over, plain
+PASS Q-S1IMPORT advisory A2 carried over, plain
+PASS Q-S1IMPORT advisory A10 carried over, plain
+PASS Q-S1IMPORT advisory B1 carried over, plain
+PASS Q-S1IMPORT advisory NF carried over, plain
+PASS Q-S1IMPORT highest day carried over (release at day 9 -> stale)
+PASS Q-S1IMPORT retired team token still 401
+PASS Q-S1IMPORT rotated team token works
+PASS Q-S1IMPORT plan of day 10 exists (409 already_planned)
+PASS Q-S1IMPORT stage-1 releases are plain releases (plain libz 1.2.0 again -> 409)
+PASS Q-S1IMPORT but heron libz is a different package -> 201
+PASS Q-S1IMPORT new request answers in the stage-2 format (ecosystem in the release)
+PASS Q-S1IMPORT yank of a stage-1 release -> 200
+PASS Q-S1IMPORT quarter continues: plan for day 14 -> 201 and never 1.3.0
+PASS Q-S1IMPORT after a stage-1 import, the stage-2 export imports again
+PASS Q-S1IMPORT after stage-2 re-export/import, stage-1 key dur-1 still byte-identical
+PASS Q-S1IMPORT after stage-2 re-export/import, stage-1 key dur-2 still byte-identical
+PASS Q-S1IMPORT after stage-2 re-export/import, stage-1 key dur-3 still byte-identical
+   (Q-S1IMPORT 0.3 s)
+PASS Q-DUR world built (every step accepted)
+PASS Q-DUR healthy after hard kill within 60 s (0.4 s)
+PASS Q-DUR after kill: summary same as before
+PASS Q-DUR after kill: exposures same as before
+PASS Q-DUR after kill: H1 same as before
+PASS Q-DUR after kill: d1 same as before
+PASS Q-DUR after kill: d2 same as before
+PASS Q-DUR after kill: d3 same as before
+PASS Q-DUR after kill: key w-1 (/releases) replays first answer
+PASS Q-DUR after kill: key w-2 (/releases) replays first answer
+PASS Q-DUR after kill: key w-3 (/releases) replays first answer
+PASS Q-DUR after kill: key w-4 (/releases) replays first answer
+PASS Q-DUR after kill: key w-5 (/deployments/d1/scans) replays first answer
+PASS Q-DUR after kill: key w-6 (/deployments/d3/scans) replays first answer
+PASS Q-DUR after kill: key w-7 (/advisories) replays first answer
+PASS Q-DUR after kill: key w-8 (/yanks) replays first answer
+PASS Q-DUR after kill: key w-9 (/freezes) replays first answer
+PASS Q-DUR after kill: key w-10 (/freezes) replays first answer
+PASS Q-DUR after kill: key w-11 (/yanks) replays first answer
+PASS Q-DUR after kill: key w-12 (/plans) replays first answer
+PASS Q-DUR after kill: yank still in force (already_yanked)
+PASS Q-DUR after kill: day 4 plan: d3 (freeze over) to 3.0, yanked 2.0 still excluded
+PASS Q-DUR after kill: highest day kept
+   (Q-DUR 0.9 s)
+PASS P-HEALTH GET /health 200
+PASS P-HEALTH health body status ok (D-18)
+   (P-HEALTH 0.0 s)
+PASS P-AUTH no Authorization -> 401
+PASS P-AUTH unknown token -> 401
+PASS P-AUTH non-Bearer scheme -> 401
+PASS P-AUTH scanner POST /releases -> 403
+PASS P-AUTH ops POST /releases -> 403
+PASS P-AUTH t1 POST /releases -> 403
+PASS P-AUTH t2 POST /releases -> 403
+PASS P-AUTH scanner POST /advisories -> 403
+PASS P-AUTH ops POST /advisories -> 403
+PASS P-AUTH t1 POST /advisories -> 403
+PASS P-AUTH t2 POST /advisories -> 403
+PASS P-AUTH scanner POST exploited -> 403
+PASS P-AUTH ops POST exploited -> 403
+PASS P-AUTH t1 POST exploited -> 403
+PASS P-AUTH t2 POST exploited -> 403
+PASS P-AUTH feed GET advisory -> 403
+PASS P-AUTH scanner GET advisory -> 403
+PASS P-AUTH t1 GET advisory -> 403
+PASS P-AUTH t2 GET advisory -> 403
+PASS P-AUTH feed POST scans -> 403
+PASS P-AUTH ops POST scans -> 403
+PASS P-AUTH t1 POST scans -> 403
+PASS P-AUTH t2 POST scans -> 403
+PASS P-AUTH feed POST changes -> 403
+PASS P-AUTH scanner POST changes -> 403
+PASS P-AUTH t1 POST changes -> 403
+PASS P-AUTH t2 POST changes -> 403
+PASS P-AUTH feed GET deployment -> 403
+PASS P-AUTH scanner GET deployment -> 403
+PASS P-AUTH feed GET exposures -> 403
+PASS P-AUTH scanner GET exposures -> 403
+PASS P-AUTH feed GET summary -> 403
+PASS P-AUTH scanner GET summary -> 403
+PASS P-AUTH t1 GET summary -> 403
+PASS P-AUTH t2 GET summary -> 403
+PASS P-AUTH feed POST tokens -> 403
+PASS P-AUTH scanner POST tokens -> 403
+PASS P-AUTH t1 POST tokens -> 403
+PASS P-AUTH t2 POST tokens -> 403
+PASS P-AUTH feed POST plans -> 403
+PASS P-AUTH scanner POST plans -> 403
+PASS P-AUTH t1 POST plans -> 403
+PASS P-AUTH t2 POST plans -> 403
+PASS P-AUTH feed GET /deployments/unknown -> 403 (before path)
+PASS P-AUTH scanner POST /advisories/unknown/exploited -> 403
+PASS P-AUTH t2 GET other team's deployment -> 404
+PASS P-AUTH t1 GET unknown deployment -> 404
+PASS P-AUTH t1 GET own deployment 200
+PASS P-AUTH ops GET unknown advisory -> 404
+PASS P-AUTH ops POST changes unknown deployment -> 404
+PASS P-AUTH scanner POST scans unknown deployment -> 404
+   (P-AUTH 0.1 s)
+PASS P-ORDER unknown token + forbidden path + bad body -> 401
+PASS P-ORDER forbidden + unknown path id + bad body -> 403
+PASS P-ORDER unknown path id + bad body + no key -> 404
+PASS P-ORDER reused key + invalid body -> 422 (body before key)
+PASS P-ORDER reused key, different body, stale day -> 409 idempotency_key_reuse (key before stale)
+PASS P-ORDER already released at stale day -> stale_time (stale before state)
+PASS P-ORDER unknown team on POST /tokens at stale day -> stale_time (D-2)
+PASS P-ORDER scan of unreleased version at stale day -> stale_time (D-2) [stage 4: 409 unknown_release]
+PASS P-ORDER valid body, missing Idempotency-Key -> 422
+   (P-ORDER 0.1 s)
+PASS P-DAY day 5 accepted
+PASS P-DAY equal day accepted (D-11)
+PASS P-DAY lower day -> 409 stale_time
+PASS P-DAY stale request changed nothing (same release then 201)
+PASS P-DAY refusal at day 8
+PASS P-DAY refusal did not raise highest day (day 6 accepted after 409 at 8)
+PASS P-DAY summary day is highest accepted (6)
+PASS P-DAY day -1 -> 422
+PASS P-DAY day '7' -> 422
+PASS P-DAY day 7.0 -> 422
+PASS P-DAY day True -> 422
+PASS P-DAY day None -> 422
+PASS P-DAY missing day -> 422
+PASS P-DAY day has no upper bound (D-5)
+   (P-DAY 0.1 s)
+PASS P-VER version '0.0.0' accepted
+PASS P-VER version '1.2.3' accepted
+PASS P-VER version '999999999.999999999.999999999' accepted
+PASS P-VER version '10.0.0' accepted
+PASS P-VER version '01.2.0' -> 422
+PASS P-VER version '1.02.3' -> 422
+PASS P-VER version '1.2.03' -> 422
+PASS P-VER version '1.2' -> 422
+PASS P-VER version '1.2.3.4' -> 422
+PASS P-VER version '1.2.x' -> 422
+PASS P-VER version 'v1.2.3' -> 422
+PASS P-VER version '1.2.3 ' -> 422
+PASS P-VER version ' 1.2.3' -> 422
+PASS P-VER version '1234567890.0.0' -> 422
+PASS P-VER version '' -> 422
+PASS P-VER version '1.2.-1' -> 422
+PASS P-VER version '+1.2.3' -> 422
+PASS P-VER version '1..3' -> 422
+PASS P-VER version '1.2.3-rc1' -> 422
+PASS P-VER version '１.2.3' -> 422
+PASS P-VER version 123 -> 422
+PASS P-VER version None -> 422
+PASS P-VER version [1, 2, 3] -> 422
+PASS P-VER release again -> 409 already_released
+PASS P-VER same version, other package -> 201
+PASS P-VER 1.10.0 is outside [1.9.0,1.10.0)
+PASS P-VER 1.2.0 is outside [1.9.0,1.10.0) (numeric, not text)
+PASS P-VER 1.9.0 (== introduced) is inside
+PASS P-VER plan upgrades 1.9.0 to 1.10.0 (numeric order)
+   (P-VER 0.1 s)
+PASS P-RANGE advisory R1 [(None, '1.3.0')] 201
+PASS P-RANGE advisory R2 [('1.2.0', None)] 201
+PASS P-RANGE advisory R3 [(None, None)] 201
+PASS P-RANGE advisory R4 [('1.0.0', '1.2.0')] 201
+PASS P-RANGE advisory R5 [('1.0.0', '1.1.0'), ('1.2.0', '2.0.0')] 201
+PASS P-RANGE advisory R6 [('1.2.1', '1.3.0')] 201
+PASS P-RANGE inside semantics: null bounds, introduced inclusive, fixed exclusive, any range
+PASS P-RANGE ranges introduced == fixed -> 422
+PASS P-RANGE ranges introduced > fixed -> 422
+PASS P-RANGE ranges no ranges -> 422
+PASS P-RANGE ranges 11 ranges -> 422
+PASS P-RANGE ranges extra range field -> 422
+PASS P-RANGE ranges missing fixed -> 422
+PASS P-RANGE ranges bad version in range -> 422
+PASS P-RANGE ranges range not object -> 422
+PASS P-RANGE ranges ranges not list -> 422
+PASS P-RANGE 10 ranges accepted
+   (P-RANGE 0.1 s)
+PASS P-NAMES package 'a'(len 1) accepted
+PASS P-NAMES package '0'(len 1) accepted
+PASS P-NAMES package 'lib-z'(len 5) accepted
+PASS P-NAMES package 'aaaaaaaaaa'(len 64) accepted
+PASS P-NAMES package 'a-'(len 2) accepted
+PASS P-NAMES package 'Libz' -> 422
+PASS P-NAMES package '-lib' -> 422
+PASS P-NAMES package 'aaaaaaaaaa' -> 422
+PASS P-NAMES package '' -> 422
+PASS P-NAMES package 'lib_z' -> 422
+PASS P-NAMES package 'lib.z' -> 422
+PASS P-NAMES package 'li b' -> 422
+PASS P-NAMES package '5' -> 422
+PASS P-NAMES advisory_id 'A.1:_-x' accepted
+PASS P-NAMES advisory_id 'aaaaaaaaaa' accepted
+PASS P-NAMES advisory_id 'Z' accepted
+PASS P-NAMES advisory_id 'a b' -> 422
+PASS P-NAMES advisory_id 'aaaaaaaaaa' -> 422
+PASS P-NAMES advisory_id '' -> 422
+PASS P-NAMES advisory_id 'a/b' -> 422
+PASS P-NAMES advisory_id 'é' -> 422
+PASS P-NAMES advisory_id '7' -> 422
+   (P-NAMES 0.1 s)
+PASS P-BODY unknown top-level field -> 422
+PASS P-BODY unknown nested field (scan entry) -> 422
+PASS P-BODY malformed JSON -> 422
+PASS P-BODY body is a list -> 422
+PASS P-BODY empty body -> 422
+PASS P-BODY null body -> 422
+PASS P-BODY advisory severity=101 -> 422
+PASS P-BODY advisory severity=-1 -> 422
+PASS P-BODY advisory likelihood=1001 -> 422
+PASS P-BODY advisory likelihood=-1 -> 422
+PASS P-BODY advisory severity=50.0 -> 422
+PASS P-BODY advisory severity='50' -> 422
+PASS P-BODY advisory likelihood=True -> 422
+PASS P-BODY severity 0, likelihood 0 accepted
+PASS P-BODY severity 100, likelihood 1000 accepted
+PASS P-BODY plan slots -1 -> 422
+PASS P-BODY plan slots 1001 -> 422
+PASS P-BODY plan slots 1.5 -> 422
+PASS P-BODY plan slots '3' -> 422
+PASS P-BODY plan slots None -> 422
+PASS P-BODY plan missing slots -> 422
+PASS P-BODY plan extra field -> 422
+PASS P-BODY change only day -> 422
+PASS P-BODY change criticality 0 -> 422
+PASS P-BODY change criticality 6 -> 422
+PASS P-BODY change windows [] -> 422
+PASS P-BODY change windows [7] -> 422
+PASS P-BODY change windows [1,1] -> 422
+PASS P-BODY change windows [-1] -> 422
+PASS P-BODY change windows not list -> 422
+PASS P-BODY change extra field -> 422
+PASS P-BODY scan packages not list -> 422
+PASS P-BODY scan missing packages -> 422
+PASS P-BODY exploited extra field -> 422
+   (P-BODY 0.1 s)
+PASS P-RELADV release 201 echo
+PASS P-RELADV advisory for unreleased package 201 with full record
+PASS P-RELADV advisory id again -> 409 already_exists
+PASS P-RELADV GET advisory returns record
+PASS P-RELADV exploited 200 with exploited_day
+PASS P-RELADV exploited again -> 409 already_exploited
+PASS P-RELADV GET advisory shows exploited_day
+PASS P-RELADV exploited unknown advisory -> 404
+   (P-RELADV 0.1 s)
+PASS P-SCAN deployment before scan: packages [], last_scan_day null
+PASS P-SCAN scan 200 returns record, packages in package order
+PASS P-SCAN scan unreleased version -> 409 unknown_release
+PASS P-SCAN scan unreleased package -> 409 unknown_release
+PASS P-SCAN refused scan changed nothing
+PASS P-SCAN package listed twice -> 422
+PASS P-SCAN scan replaces everything
+PASS P-SCAN repeat scan updates last_scan_day (D-12)
+PASS P-SCAN empty scan: runs nothing
+PASS P-SCAN change criticality only
+PASS P-SCAN change windows only
+PASS P-SCAN record reflects changes
+   (P-SCAN 0.1 s)
+PASS P-EXP opens through publication on the advisory's day
+PASS P-EXP version move inside range keeps exposure (D-6)
+PASS P-EXP closes when version leaves range
+PASS P-EXP re-exposure is a new exposure opened on scan day
+PASS P-EXP change does not move fix_by
+PASS P-EXP removing package closes
+PASS P-EXP summary empty fleet
+PASS P-EXP fix_by bands 7/30/90/180 at 90/70/40 boundaries
+PASS P-EXP exploited flag
+PASS P-EXP overdue when highest day > fix_by (20 > 17)
+PASS P-EXP summary counts and risk
+PASS P-EXP risk uses criticality in effect
+PASS P-EXP overdue uses the highest day (stale request does not lower it)
+   (P-EXP 0.2 s)
+PASS P-PAGE ordered by deployment_id then advisory_id (string order)
+PASS P-PAGE limit=5 page and has_more
+PASS P-PAGE after continues strictly after
+PASS P-PAGE after last row: empty, has_more false
+PASS P-PAGE after with non-existing ids works (D-8)
+PASS P-PAGE exact-size page has_more false
+PASS P-PAGE one short page has_more true
+PASS P-PAGE deployment_id filter
+PASS P-PAGE team sees only its deployments
+PASS P-PAGE team t1 sees d1, d2
+PASS P-PAGE team filter other team's deployment -> 404
+PASS P-PAGE unknown deployment filter -> 404
+PASS P-PAGE limit '0' -> 422
+PASS P-PAGE limit '501' -> 422
+PASS P-PAGE limit 'abc' -> 422
+PASS P-PAGE limit '1.0' -> 422
+PASS P-PAGE limit '' -> 422
+PASS P-PAGE limit '-1' -> 422
+PASS P-PAGE limit 500 accepted
+PASS P-PAGE limit 1 accepted
+PASS P-PAGE after 'd1' -> 422
+PASS P-PAGE after 'd1/A1/x' -> 422
+PASS P-PAGE after 'd1 /A1' -> 422
+PASS P-PAGE after '/A1' -> 422
+PASS P-PAGE after 'd1/' -> 422
+PASS P-PAGE after '' -> 422
+PASS P-PAGE after 'd1/A 1' -> 422
+PASS P-PAGE unknown query parameter ignored (D-8)
+PASS P-PAGE default limit 100 (18 rows, has_more false)
+   (P-PAGE 0.1 s)
+PASS P-TOK new feed token 200 {role, day}, no token echoed
+PASS P-TOK old feed token -> 401
+PASS P-TOK new feed token acts as feed
+PASS P-TOK keys kept across new token: replay of first response (§12)
+PASS P-TOK new team token 200 {team_id, day}
+PASS P-TOK old team token -> 401
+PASS P-TOK new team token reads own deployment
+PASS P-TOK new scanner token
+PASS P-TOK token_taken: current ops token
+PASS P-TOK token_taken: current team token
+PASS P-TOK token_taken: retired feed token
+PASS P-TOK token_taken: current feed token
+PASS P-TOK token_taken: retired team token
+PASS P-TOK unknown team -> 404
+PASS P-TOK tokens role ops -> 422
+PASS P-TOK tokens role team -> 422
+PASS P-TOK tokens both role and team_id -> 422
+PASS P-TOK tokens neither -> 422
+PASS P-TOK tokens empty token -> 422
+PASS P-TOK tokens token not string -> 422
+PASS P-TOK tokens extra field -> 422
+PASS P-TOK tokens missing day -> 422
+PASS P-TOK tokens missing token -> 422
+PASS P-TOK ops unaffected
+   (P-TOK 0.1 s)
+PASS P-IDEM /releases missing key -> 422
+PASS P-IDEM /releases empty key -> 422
+PASS P-IDEM /releases 201-char key -> 422
+PASS P-IDEM /advisories missing key -> 422
+PASS P-IDEM /advisories empty key -> 422
+PASS P-IDEM /advisories 201-char key -> 422
+PASS P-IDEM /advisories/I1/exploited missing key -> 422
+PASS P-IDEM /advisories/I1/exploited empty key -> 422
+PASS P-IDEM /advisories/I1/exploited 201-char key -> 422
+PASS P-IDEM /deployments/d1/scans missing key -> 422
+PASS P-IDEM /deployments/d1/scans empty key -> 422
+PASS P-IDEM /deployments/d1/scans 201-char key -> 422
+PASS P-IDEM /deployments/d1/changes missing key -> 422
+PASS P-IDEM /deployments/d1/changes empty key -> 422
+PASS P-IDEM /deployments/d1/changes 201-char key -> 422
+PASS P-IDEM /tokens missing key -> 422
+PASS P-IDEM /tokens empty key -> 422
+PASS P-IDEM /tokens 201-char key -> 422
+PASS P-IDEM /plans missing key -> 422
+PASS P-IDEM /plans empty key -> 422
+PASS P-IDEM /plans 201-char key -> 422
+PASS P-IDEM 200-char key accepted
+PASS P-IDEM 1-char key accepted
+PASS P-IDEM plan replay returns first response, not already_planned
+PASS P-IDEM same parsed body, other key order/whitespace -> replay (D-4)
+PASS P-IDEM same key, different body -> 409 idempotency_key_reuse
+PASS P-IDEM same key, different path (valid body) -> 409 idempotency_key_reuse
+PASS P-IDEM key reuse changed nothing
+PASS P-IDEM refusal is replayed even after it would now succeed
+PASS P-IDEM replayed refusal changed nothing
+PASS P-IDEM stale_time refusal recorded and replayed (D-3)
+PASS P-IDEM retry of an earlier request after day moved on -> first response
+PASS P-IDEM invalid body with key K
+PASS P-IDEM 422 not recorded: same key then valid body -> 201
+PASS P-IDEM forbidden with key K2
+PASS P-IDEM 403 not recorded
+PASS P-IDEM unknown path with key K3
+PASS P-IDEM 404 (path) not recorded
+PASS P-IDEM same key by three callers: independent (caller scope)
+PASS P-IDEM same key, body with 9.0 vs 9 -> not a replay
+   (P-IDEM 0.1 s)
+PASS P-PLAN rules 3/4 hold, slots 10, d2 windowed True
+PASS P-PLAN slots 10: 4 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 3, d2 windowed True
+PASS P-PLAN slots 3: 3 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 2, d2 windowed True
+PASS P-PLAN slots 2: 2 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 10, d2 windowed False
+PASS P-PLAN slots 10: 3 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN rules 3/4 hold, slots 1, d2 windowed False
+PASS P-PLAN slots 1: 1 upgrades (rule 4 fills while closers remain)
+PASS P-PLAN plan changes nothing a deployment runs
+PASS P-PLAN plan leaves exposures open
+PASS P-PLAN second plan same day -> 409 already_planned
+PASS P-PLAN plan for stale day -> 409 stale_time
+PASS P-PLAN slots 0 -> empty plan
+PASS P-PLAN no released closer: rules hold (may use spare slots, never older/unreleased)
+PASS P-PLAN closer released next day -> planned
+   (P-PLAN 0.7 s)
+PASS P-RULES seed 11 day 9: same state (export/import) gives the same plan
+PASS P-RULES seed 11 day 20: same state (export/import) gives the same plan
+PASS P-RULES seed 11: rules 3 and 4 on 28 plans
+PASS P-RULES seed 11: exposures equal the probe's model every day
+PASS P-RULES seed 22 day 9: same state (export/import) gives the same plan
+PASS P-RULES seed 22 day 20: same state (export/import) gives the same plan
+PASS P-RULES seed 22: rules 3 and 4 on 28 plans
+PASS P-RULES seed 22: exposures equal the probe's model every day
+PASS P-RULES seed 33 day 9: same state (export/import) gives the same plan
+PASS P-RULES seed 33 day 20: same state (export/import) gives the same plan
+PASS P-RULES seed 33: rules 3 and 4 on 28 plans
+PASS P-RULES seed 33: exposures equal the probe's model every day
+   (P-RULES 3.8 s)
+PASS P-RESET reset extra field -> 422
+PASS P-RESET reset missing ops_token -> 422
+PASS P-RESET reset duplicate team token -> 422
+PASS P-RESET reset role tokens equal -> 422
+PASS P-RESET reset empty token -> 422
+PASS P-RESET reset duplicate team id -> 422
+PASS P-RESET reset duplicate deployment id -> 422
+PASS P-RESET reset unknown team -> 422
+PASS P-RESET reset criticality 0 -> 422
+PASS P-RESET reset criticality 6 -> 422
+PASS P-RESET reset windows empty -> 422
+PASS P-RESET reset windows duplicate -> 422
+PASS P-RESET reset windows 7 -> 422
+PASS P-RESET reset deployment extra field -> 422
+PASS P-RESET reset team extra field -> 422
+PASS P-RESET reset bad id -> 422
+PASS P-RESET reset teams not list -> 422
+PASS P-RESET reset malformed -> 422
+PASS P-RESET invalid resets changed nothing
+PASS P-RESET reset with empty lists -> 204
+PASS P-RESET old tokens gone after reset
+PASS P-RESET reset clears advisories
+PASS P-RESET reset sets day 0, nothing open
+PASS P-RESET reset clears releases and stale day
+   (P-RESET 0.1 s)
+PASS P-XFER export 200 JSON
+PASS P-XFER import 204
+PASS P-XFER after import: summary same as before
+PASS P-XFER after import: exposures same as before
+PASS P-XFER after import: d1 same as before
+PASS P-XFER after import: d2 same as before
+PASS P-XFER after import: d3 same as before
+PASS P-XFER after import: A9 same as before
+PASS P-XFER after import: A2 same as before
+PASS P-XFER after import: A10 same as before
+PASS P-XFER after import: B1 same as before
+PASS P-XFER after import: NF same as before
+PASS P-XFER after import: key dur-1 replays first answer
+PASS P-XFER after import: key dur-2 replays first answer
+PASS P-XFER after import: key dur-3 replays first answer
+PASS P-XFER after import: key dur-4 replays first answer
+PASS P-XFER after import: key dur-5 replays first answer
+PASS P-XFER after import: highest day kept (stale_time)
+PASS P-XFER after import: retired team token still 401
+PASS P-XFER after import: new team token still works
+PASS P-XFER after import: plan of day 10 still exists
+PASS P-XFER tampered export (one integer changed) -> 422
+PASS P-XFER import empty object -> 422
+PASS P-XFER import list -> 422
+PASS P-XFER import string -> 422
+PASS P-XFER import foreign -> 422
+PASS P-XFER import malformed -> 422
+PASS P-XFER failed imports changed nothing
+   (P-XFER 0.2 s)
+PASS P-CONC 150 requests, 50 in flight: all answered (slowest 0.083 s < 1 s)
+PASS P-CONC after concurrent scans exposures match running version
+   (P-CONC 0.6 s)
+PASS P-ROUTE D-19 unknown deployment_id + bad limit -> 404 first
+PASS P-ROUTE D-19 malformed deployment_id -> 404
+PASS P-ROUTE D-19 other team's deployment_id + bad after -> 404
+PASS P-ROUTE D-19 known deployment_id + bad limit -> 422
+PASS P-ROUTE D-20 unknown path -> 404
+PASS P-ROUTE D-20 GET on POST-only path -> 405
+PASS P-ROUTE D-20 POST on GET-only path -> 405
+   (P-ROUTE 0.0 s)
+PASS P-DUR healthy after hard kill within 60 s (0.4 s)
+PASS P-DUR after kill: summary same as before
+PASS P-DUR after kill: exposures same as before
+PASS P-DUR after kill: d1 same as before
+PASS P-DUR after kill: d2 same as before
+PASS P-DUR after kill: d3 same as before
+PASS P-DUR after kill: A9 same as before
+PASS P-DUR after kill: A2 same as before
+PASS P-DUR after kill: A10 same as before
+PASS P-DUR after kill: B1 same as before
+PASS P-DUR after kill: NF same as before
+PASS P-DUR after kill: key dur-1 replays first answer
+PASS P-DUR after kill: key dur-2 replays first answer
+PASS P-DUR after kill: key dur-3 replays first answer
+PASS P-DUR after kill: key dur-4 replays first answer
+PASS P-DUR after kill: key dur-5 replays first answer
+PASS P-DUR after kill: highest day kept (stale_time)
+PASS P-DUR after kill: retired team token still 401
+PASS P-DUR after kill: new team token still works
+PASS P-DUR after kill: plan of day 10 still exists
+   (P-DUR 1.0 s)
+
+1915/1916 checks passed
+FAILED U-LOAD 401 requests (as_of/known reads, late scans 14 days back, amendments, a plan) with 50 in flight: slowest 1.005 s (/summary) < 0.5 s: slowest 1.005 ('GET', '/summary', {'as_of': 98, 'known': 119}); bad []
