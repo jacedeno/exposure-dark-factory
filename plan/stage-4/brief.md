@@ -367,3 +367,43 @@ finding; every other ledger row is met (provided check claimed stage 4, probes 1
 - **D-100 Latency target stays 0.5 s.** The spec's limit is 1 s per request; our margin of 0.5 s (D-63,
   D-96) holds for every request kind, because the judging machine may be slower than ours and a single
   late answer zeroes a quarter.
+
+## 9. Correctness accepted; WO-11 planner objective
+
+- **D-101 Correctness accepted, one objective round.** Delivery 2
+  (`ddcc47d88ba6e22265344480e8ccd6de15b33fd5`) was accepted on correctness (verdict
+  `review/stage-4/verdict-ddcc47d8.md`, committed at `6118cc8e809b52cd21ada92fe81de3a08f477bbf`): provided
+  check claimed stage 4, every ledger row evidenced, D-96 met (U-LOAD 0/401, random cold pairs 0/601 over
+  0.5 s). `stage-4/` is not frozen yet (D-98). One objective round, WO-11, is opened. The folder freezes at
+  the WO-11 commit if it is accepted, else at `ddcc47d8` (the tree restored by the engineer with a new
+  commit that reverts WO-11, never by rewriting history).
+
+Last accepted measurement (24 quarters of §5): overall mean loss 164,065,840.5, mean score 67.9; profile
+mean losses standard 149,032,027.8 (60.1), shared 159,834,906.3 (71.7), staggered 156,971,430.5 (71.5),
+interrupted 190,424,997.5 (68.2); slowest 0.311 s. Untuned 12: mean loss 85,900,258.3 (67.3). Baseline-4
+mean 530,330,230.0. Per quarter: `review/stage-4/objective.md`.
+
+**WO-11 Goal:** a lower overall mean loss than delivery 2 on the 24 quarters, every rule kept.
+
+**Hard constraints** (any breach is a rejection, whatever the loss):
+- rules 3 (with requirements, D-64) and 4 (with sets, D-65..D-67, accepted exposures not counted, D-92),
+  slots (D-37/D-38), freezes (D-35), yanks (D-33); the rule-4 decision stays exact (D-66);
+- every other answer unchanged: the change is confined to the planner (`stage-4/app/planner.py`,
+  `stage-4/app/bundles.py`) and what they need to read, plus their unit tests; no change to records, `via`,
+  `as_of`, `known`, exposures, summary, acceptances, idempotency, persistence, import/export, dashboard;
+- plans deterministic for a given state and replayed from the log (D-97);
+- D-96/D-100: slowest request under 0.5 s on every 606 quarter and on U-LOAD (its plans included); no
+  `WorldError`, audit passes on all 24, provided check still `claimed stage: 4`, unit tests pass;
+- no quarter worse than baseline-4; overall mean loss lower than delivery 2; no profile mean more than 2 %
+  worse than delivery 2's.
+
+**Direction** (the engineer chooses and measures; not requirements): the standard profile scores lowest
+(60.1) and interrupted has the highest losses. Failed upgrades: a planned upgrade with no scan since is
+either failed or reported late; re-planning it costs a slot again, deferring it risks the exposure; the
+interrupted profile makes half the teams fail for about four days at a time, so evidence that a
+deployment's (or a team's) recent planned upgrades did not happen is information the service has been
+told. Accepted exposures weigh 0 until `until` and full weight after: value closing them by the days
+after `until`. Severity amendments move `fix_by`. Revisit the waiting horizon and the stage-3 tuning
+(`LATER`, bundles) on world_4. Use only what the service has been told; tune on the 24 fixed quarters
+plus seeds of your own, never on the untuned seeds 4242/5151/6060 or provided check data. Report losses
+on the 24 quarters and the 12 untuned.
