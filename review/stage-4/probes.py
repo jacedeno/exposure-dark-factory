@@ -1332,6 +1332,17 @@ def u_s3import(svc, s3_url):
             wrong.append(f"{k}: {s4s} {str(s4js)[:160]} vs {str(want)[:160]}")
     check(f"every stage-3 read (as_of 0..{S3_HIGH} and current: exposures, summary, deployments, advisories) answered identically "
           "(stage-4 fields null)", not wrong, "; ".join(wrong[:3]))
+    def raw_get(c, path, **params):
+        r = c.h.get(path, params=params, headers={"Authorization": f"Bearer {OPS}"})
+        return r.status_code, r.content
+    raw_wrong = []
+    for day in [None] + list(range(S3_HIGH + 1)):
+        q = {} if day is None else {"as_of": str(day)}
+        for path in ["/summary"] + [f"/deployments/{d}" for d in ("d1", "d2", "d3")]:
+            if raw_get(svc, path, **q) != raw_get(three, path, **q):
+                raw_wrong.append(f"{path} {q}: {raw_get(svc, path, **q)} vs {raw_get(three, path, **q)}")
+    check("D-99: summary and deployment reads after the import byte-identical to stage 3's (as_of 0..9 and current)",
+          not raw_wrong, "; ".join(raw_wrong[:2]))
     expect(f"scan dated {S3_HIGH - 1} (within 14 days, below the document's highest day) -> 409 stale_time",
            S2.scan(svc, "d3", [("crane", "cz", "1.0-1")], S3_HIGH - 1), 409, "stale_time")
     expect("known below the document's highest day -> 422", svc.get("/summary", OPS, as_of="3", known=str(S3_HIGH - 1)), 422, "validation_failed")

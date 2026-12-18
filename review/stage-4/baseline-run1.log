@@ -1,0 +1,9 @@
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "standard", "seed": 101, "loss": 220210916, "slowest": 0.314, "calls": 12467, "seconds": 88.3}
+{"profile": "standard", "seed": 202, "loss": 238451058, "slowest": 0.328, "calls": 12917, "seconds": 84.8}
+{"profile": "standard", "seed": 303, "loss": 157646535, "slowest": 0.282, "calls": 12432, "seconds": 77.6}
+{"profile": "standard", "seed": 404, "loss": 388108696, "slowest": 0.334, "calls": 12859, "seconds": 84.1}
+{"profile": "standard", "seed": 505, "loss": 165842605, "slowest": 0.254, "calls": 12551, "seconds": 74.9}
+{"profile": "standard", "seed": 606, "loss": 1160478915, "slowest": 0.759, "calls": 36487, "seconds": 287.7}
+grep: /home/geekendzone/Applications/jam/usr/lib/libpcre2-8.so.0: no version information available (required by grep)
+{"profile": "shared", "seed": 101, "loss": 308743487, "slowest": 0.273, "calls": 12653, "seconds": 81.4}
