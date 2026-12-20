@@ -114,6 +114,12 @@ high) through one Claude subscription, on one workstation (Fedora, Docker, Band 
 | 4 | 606 min | 3 | 1 | 5 / 6 / 12 | 70.6 | 0.335 s, 50 in flight |
 | **Total** | **1,052 min** | **9** | **1** | **16 / 29 / 26** | | |
 
+- **Time in the room files:** a seat's first and last text messages span 63, 99, 274 and 602
+  minutes (1,038 in all). Each room was created and its seats seated hours before its dispatch,
+  so the first event under a seat's name is its automatic "joined the conversation" notice, not
+  work: counted from those notices the spans are 218, 158, 639 and 1,542 minutes. Every room
+  holds exactly one human message, the dispatch, and the seats' first tool call follows it within
+  five seconds.
 - **Score:** the inspector's measurement of the planner against its own build of the spec's
   starting policy, on the brief's fixed quarters, in fresh containers limited to 2 CPUs and 3 GB.
   Stages 3 and 4 cover every world profile of their stage (three, then four).
