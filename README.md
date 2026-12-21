@@ -5,6 +5,7 @@
 <h1 align="center">Exposure, built by a three-seat dark factory</h1>
 
 <p align="center">
+  <a href="https://youtu.be/lrWa-S05I2k"><img src="https://img.shields.io/badge/video-3%20min%20demo-ff0000?style=flat-square&logo=youtube&logoColor=white" alt="Video: 3 min demo"></a>
   <a href="plan/frozen"><img src="https://img.shields.io/badge/stages-4%2F4%20accepted-2ea44f?style=flat-square" alt="Stages: 4/4 accepted"></a>
   <a href="#how-the-run-went"><img src="https://img.shields.io/badge/human%20input-1%20dispatch%20per%20stage-f0a030?style=flat-square" alt="Human input: 1 dispatch per stage"></a>
   <a href="#the-planner-against-the-starting-policy"><img src="https://img.shields.io/badge/stage%204%20score-70.6-1f6feb?style=flat-square" alt="Stage 4 score: 70.6"></a>
